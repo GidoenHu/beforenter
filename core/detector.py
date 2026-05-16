@@ -14,6 +14,7 @@ class DetectedEntity:
     start: int
     end: int
     score: float
+    reason: str = ""
 
 
 _engine_cache: dict[str, AnalyzerEngine] = {}

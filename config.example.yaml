@@ -16,6 +16,8 @@ detection:
   layer1_enabled: true
   score_threshold: 0.4
   layer2_enabled: true
+  # 对 Layer1 实体类型做 LLM 语义校正（如 DATE→验证码类）；会增加一次 LLM 调用
+  layer1_type_refinement_enabled: true
   sensitivity_dimensions:
     - "个人身份信息"
     - "商业机密/财务数据"

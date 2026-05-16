@@ -16,7 +16,14 @@ router = APIRouter()
 
 config = load_config()
 store = MappingStore(storage_dir=config.redaction.resolved_mappings_dir())
-llm_client = LLMClient(config.llm) if config.detection.layer2_enabled else None
+llm_client = (
+    LLMClient(config.llm)
+    if (
+        config.detection.layer2_enabled
+        or config.detection.layer1_type_refinement_enabled
+    )
+    else None
+)
 
 
 class AnalyzeRequest(BaseModel):
@@ -77,6 +84,8 @@ def analyze_text(req: AnalyzeRequest):
     layers_used = []
     all_entities: list[EntityItem] = []
 
+    layer1_items: list[EntityItem] = []
+
     # Layer 1: Rule-based + NER
     if config.detection.layer1_enabled:
         layer1_results = detect(
@@ -85,14 +94,55 @@ def analyze_text(req: AnalyzeRequest):
             categories=req.categories,
             score_threshold=req.score_threshold,
         )
-        all_entities.extend(
+        layer1_items = [
             EntityItem(
-                text=e.text, category=e.category,
-                start=e.start, end=e.end, score=e.score,
+                text=e.text,
+                category=e.category,
+                start=e.start,
+                end=e.end,
+                score=e.score,
+                reason=e.reason,
             )
             for e in layer1_results
-        )
+        ]
         layers_used.append("rule_ner")
+
+    # Layer 1.5: LLM type refinement (northstar §7 path A)
+    if (
+        req.use_llm
+        and llm_client
+        and config.detection.layer1_type_refinement_enabled
+        and layer1_items
+    ):
+        try:
+            des = [
+                DetectedEntity(
+                    text=e.text,
+                    category=e.category,
+                    start=e.start,
+                    end=e.end,
+                    score=e.score,
+                    reason=e.reason,
+                )
+                for e in layer1_items
+            ]
+            refined = llm_client.refine_layer1_entity_types(req.text, des)
+            layer1_items = [
+                EntityItem(
+                    text=e.text,
+                    category=e.category,
+                    start=e.start,
+                    end=e.end,
+                    score=e.score,
+                    reason=e.reason,
+                )
+                for e in refined
+            ]
+            layers_used.append("llm_layer1_types")
+        except Exception:
+            pass
+
+    all_entities.extend(layer1_items)
 
     # Layer 2: LLM semantic sensitivity
     if req.use_llm and llm_client and config.detection.layer2_enabled:
@@ -124,8 +174,12 @@ def analyze_text(req: AnalyzeRequest):
 def redact_text(req: RedactRequest):
     entities = [
         DetectedEntity(
-            text=e.text, category=e.category,
-            start=e.start, end=e.end, score=e.score,
+            text=e.text,
+            category=e.category,
+            start=e.start,
+            end=e.end,
+            score=e.score,
+            reason=e.reason,
         )
         for e in req.entities
     ]

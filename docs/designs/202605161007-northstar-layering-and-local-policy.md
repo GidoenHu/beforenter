@@ -107,6 +107,12 @@
 
 - §4.2 的「薄规则」仍可用于 **极高置信且已评测固化** 的少数模式；**不**承接「所有 DATE 误标」类无界问题。语义校正的主体在 **§7.2–7.3**。
 
+### 7.6 实现状态（代码骨架）
+
+- **路径 A（独立 LLM 调用）**已接入：`core/llm.py` 中 `LLMClient.refine_layer1_entity_types`；`interfaces/web/routes.py` 的 `/api/analyze` 在 Layer1 之后、Layer2 之前调用；`layers_used` 可能包含 `llm_layer1_types`。
+- **开关**：`detection.layer1_type_refinement_enabled`（默认 `true`，见 `config.example.yaml`）；与 `use_llm` 同时为真且存在 `llm_client` 时生效。
+- **尚未做**：与 Layer2 **并行**以压缩墙钟、路径 B/C、黄金集评测与 UI 上展示校正理由的细化。
+
 ---
 
 ## 相关文档
@@ -125,3 +131,4 @@
 |------|------|
 | 2026-05-16 | 初版：沉淀多轮讨论——Layer2 优先级与定义权、Layer1 必留、策略广义定界、无云端共识、阶段四节奏、开发跟进清单。 |
 | 2026-05-16 | 新增 **§7**：Layer1 类型标签的语义校正方案（拒硬编码补丁、A/B/C 路径、延迟与评测）；§6 增补对应开发项；§3 增补与 §7 编排衔接。 |
+| 2026-05-16 | **§7.6**：记录路径 A 代码骨架（`refine_layer1_entity_types` + analyze 编排 + `layer1_type_refinement_enabled`）。 |

@@ -4,9 +4,13 @@ Uses OpenAI-compatible API format (works with Ollama, vLLM, any compatible endpo
 """
 
 import json
+import re
 import httpx
 
 from .config import LLMConfig
+from .detector import DetectedEntity
+
+_TYPE_TOKEN_RE = re.compile(r"^[A-Z][A-Z0-9_]{0,63}$")
 
 
 class LLMClient:
@@ -94,6 +98,103 @@ class LLMClient:
             })
 
         return results
+
+    def refine_layer1_entity_types(
+        self,
+        text: str,
+        entities: list[DetectedEntity],
+    ) -> list[DetectedEntity]:
+        """
+        Layer 1.5: LLM reconciles Presidio/spaCy entity_type with document semantics
+        (northstar §7 path A). Does not move spans; may relabel or drop false positives.
+        """
+        if not entities:
+            return []
+
+        payload = [
+            {
+                "id": i,
+                "start": e.start,
+                "end": e.end,
+                "text": e.text,
+                "layer1_type": e.category,
+            }
+            for i, e in enumerate(entities)
+        ]
+        system_prompt = (
+            "你是文本实体类型校正助手。上游 Layer1 已给出片段的精确起止位置与机器分类，"
+            "但类型在全文语境下可能错误（例如短信验证码被标成 DATE、小说虚构人名被标成 PERSON）。\n\n"
+            "任务：对每个片段给出 keep（保留原类型）、relabel（改用更贴切类型）或 drop（语义上非敏感、应移除该项）。\n"
+            "规则：\n"
+            "1. 不得改变 start/end，不得新增片段。\n"
+            "2. final_type 必须为大写蛇形标识，如 DATE、PHONE_NUMBER、VERIFICATION_CODE、PERSON、LOCATION、"
+            "IP_ADDRESS、EMAIL_ADDRESS、CREDIT_CARD、CRYPTO、NRP、URL 等；relabel/keep 时填写。\n"
+            "3. 返回 JSON 数组；每项含 id（整数，对应输入）、action（keep|relabel|drop）、"
+            "final_type（drop 时可省略）、reason（简短）。\n"
+            "4. 每个输入 id 恰好输出一条；若不确定则 keep。\n"
+            "5. 只返回 JSON，不要其他文字。"
+        )
+        user_prompt = (
+            "下列为全文（用于语境）：\n<<<TEXT\n"
+            f"{text}\nTEXT>>>\n\n"
+            "下列为待校正的 Layer1 实体 JSON：\n"
+            f"{json.dumps(payload, ensure_ascii=False)}"
+        )
+
+        try:
+            response = self._chat(
+                [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
+                ],
+                temperature=0.0,
+            )
+            cleaned = response.strip()
+            if cleaned.startswith("```"):
+                cleaned = cleaned.split("\n", 1)[1].rsplit("```", 1)[0]
+            rows = json.loads(cleaned)
+        except (json.JSONDecodeError, IndexError, httpx.HTTPError):
+            return list(entities)
+
+        if not isinstance(rows, list):
+            return list(entities)
+
+        by_id: dict[int, dict] = {}
+        for row in rows:
+            if not isinstance(row, dict) or "id" not in row:
+                continue
+            try:
+                rid = int(row["id"])
+            except (TypeError, ValueError):
+                continue
+            by_id[rid] = row
+
+        out: list[DetectedEntity] = []
+        for i, e in enumerate(entities):
+            row = by_id.get(i)
+            if row is None:
+                out.append(e)
+                continue
+            action = str(row.get("action", "keep")).lower().strip()
+            if action == "drop":
+                continue
+            cat = e.category
+            if action == "relabel":
+                ft = str(row.get("final_type", "")).strip()
+                if _TYPE_TOKEN_RE.fullmatch(ft):
+                    cat = ft
+            reason = str(row.get("reason", "")).strip()
+            out.append(
+                DetectedEntity(
+                    text=e.text,
+                    category=cat,
+                    start=e.start,
+                    end=e.end,
+                    score=e.score,
+                    reason=reason,
+                )
+            )
+        return out
 
     def optimize_expression(
         self,

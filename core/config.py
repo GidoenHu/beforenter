@@ -40,6 +40,8 @@ class DetectionConfig:
     layer1_enabled: bool = True
     score_threshold: float = 0.4
     layer2_enabled: bool = True
+    # 对 Layer1 检出的 span 调用 LLM 做类型语义校正（北向星 §7 路径 A）；会增加一次 LLM 往返
+    layer1_type_refinement_enabled: bool = True
     sensitivity_dimensions: list[str] = field(
         default_factory=lambda: list(_DEFAULT_SENSITIVITY_DIMENSIONS)
     )
@@ -128,6 +130,9 @@ def load_config(config_path: Path | None = None) -> AppConfig:
             layer1_enabled=detection_raw.get("layer1_enabled", True),
             score_threshold=detection_raw.get("score_threshold", 0.4),
             layer2_enabled=detection_raw.get("layer2_enabled", True),
+            layer1_type_refinement_enabled=detection_raw.get(
+                "layer1_type_refinement_enabled", True
+            ),
             sensitivity_dimensions=dims,
         ),
         optimization=OptimizationConfig(

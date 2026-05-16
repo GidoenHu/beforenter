@@ -74,6 +74,7 @@ function renderResults(text, entities, layersUsed) {
 
   const layerLabels = {
     rule_ner: "规则+NER",
+    llm_layer1_types: "LLM类型校正",
     llm_semantic: "LLM语义",
   };
   layersBadge.textContent = (layersUsed || []).map((l) => layerLabels[l] || l).join(" + ");
