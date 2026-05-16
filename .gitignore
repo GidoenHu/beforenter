@@ -41,3 +41,6 @@ node_modules/
 # Misc
 *.log
 .cache/
+
+# Local scratch (e.g. mapping path experiments)
+temp/
