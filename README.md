@@ -47,7 +47,7 @@ cp config.example.yaml config.yaml
 core/           核心引擎（检测、脱敏、LLM 调用、配置）
 interfaces/     各形态入口
   web/          本地 Web UI（MVP）
-docs/           构思与设计文档
+docs/           构思与设计文档（索引起点：`docs/ideas/202605161003-ideas-INDEX.md`；正文命名约定 `YYYYMMDDHHmm-slug.md`）
 config.example.yaml   配置模板（提交）
 config.yaml           本地覆盖（不提交，见 .gitignore）
 ```

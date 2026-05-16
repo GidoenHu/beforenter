@@ -15,7 +15,7 @@ from core.llm import LLMClient
 router = APIRouter()
 
 config = load_config()
-store = MappingStore()
+store = MappingStore(storage_dir=config.redaction.resolved_mappings_dir())
 llm_client = LLMClient(config.llm) if config.detection.layer2_enabled else None
 
 

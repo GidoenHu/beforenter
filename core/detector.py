@@ -33,7 +33,7 @@ def _get_engine(languages: list[str] | None = None) -> AnalyzerEngine:
             ],
         }
         nlp_engine = NlpEngineProvider(nlp_configuration=nlp_config).create_engine()
-        registry = RecognizerRegistry()
+        registry = RecognizerRegistry(supported_languages=languages)
         registry.load_predefined_recognizers(nlp_engine=nlp_engine, languages=languages)
 
         _engine_cache[key] = AnalyzerEngine(

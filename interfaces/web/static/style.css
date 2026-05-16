@@ -37,6 +37,23 @@ header {
     margin-bottom: 2rem;
 }
 
+.header-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+}
+
+.header-titles {
+    min-width: 0;
+}
+
+.btn-reset {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
 h1 {
     font-size: 1.75rem;
     font-weight: 600;

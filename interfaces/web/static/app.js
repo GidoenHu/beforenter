@@ -13,9 +13,29 @@ const outputSection = document.getElementById("output-section");
 const outputText = document.getElementById("output-text");
 const copyBtn = document.getElementById("copy-btn");
 const mappingNote = document.getElementById("mapping-note");
+const resetBtn = document.getElementById("reset-btn");
 
 let currentEntities = [];
 let excludedIndices = new Set();
+
+function resetPage() {
+  inputText.value = "";
+  currentEntities = [];
+  excludedIndices = new Set();
+  resultSection.hidden = true;
+  outputSection.hidden = true;
+  highlightedText.innerHTML = "";
+  entityList.innerHTML = "";
+  outputText.value = "";
+  mappingNote.textContent = "";
+  entityCount.textContent = "";
+  layersBadge.textContent = "";
+  inputText.focus();
+}
+
+resetBtn.addEventListener("click", () => {
+  resetPage();
+});
 
 analyzeBtn.addEventListener("click", async () => {
   const text = inputText.value.trim();

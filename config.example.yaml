@@ -25,6 +25,9 @@ detection:
 
 redaction:
   default_strategy: "placeholder"
+  # 占位符 ↔ 原文映射（JSON）的存储目录；支持 ~ 与 $VAR。省略或 null 则使用 ~/.beforenter/mappings
+  # mappings_dir: "~/Library/Application Support/BeforEnter/mappings"
+  mappings_dir: null
 
 optimization:
   enabled: false

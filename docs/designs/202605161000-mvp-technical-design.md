@@ -199,8 +199,18 @@ ollama pull qwen2.5:7b
 
 ## 7. 未来扩展点（记录但现在不做）
 
+- 试用反馈中的演进方向（检测速度、误报类型、审计导出、用户排除落库）：见 [202605161002-trial-feedback-and-learning-loop.md](202605161002-trial-feedback-and-learning-loop.md)
 - 自定义识别规则（用户添加正则、关键词黑名单）
 - 还原功能（粘贴 AI 回复 → 自动将占位符替换回原文）
 - 浏览器插件形态（调用同一套 /api/analyze + /api/redact）
 - 策略配置持久化（保存为 YAML/JSON，可分享）
 - 多轮会话上下文管理（超出 MVP）
+
+---
+
+## Changelog（完整变更记录）
+
+| 日期 | 变更 |
+|------|------|
+| 2026-05-16 | 初版：流程、选型、结构、API、依赖与开发计划。 |
+| 2026-05-16 | 文件名：`202605161000-mvp-technical-design.md`（约定 **`YYYYMMDDHHmm-slug.md`**，曾用 `2026-05-16-mvp-technical-design.md`）；§7 试用反馈链接与交叉引用随重命名更新；本 Changelog 建立。 |

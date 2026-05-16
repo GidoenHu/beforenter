@@ -52,10 +52,28 @@ class OptimizationConfig:
 
 
 @dataclass
+class RedactionConfig:
+    """Placeholder ↔ original mappings storage and related defaults."""
+
+    default_strategy: str = "placeholder"
+    # If unset or empty: MappingStore uses ~/.beforenter/mappings
+    mappings_dir: str | None = None
+
+    def resolved_mappings_dir(self) -> Path | None:
+        if self.mappings_dir is None:
+            return None
+        s = str(self.mappings_dir).strip()
+        if not s:
+            return None
+        return Path(os.path.expandvars(os.path.expanduser(s)))
+
+
+@dataclass
 class AppConfig:
     llm: LLMConfig = field(default_factory=LLMConfig)
     detection: DetectionConfig = field(default_factory=DetectionConfig)
     optimization: OptimizationConfig = field(default_factory=OptimizationConfig)
+    redaction: RedactionConfig = field(default_factory=RedactionConfig)
 
 
 def resolve_config_path(explicit: Path | None = None) -> Path | None:
@@ -93,6 +111,7 @@ def load_config(config_path: Path | None = None) -> AppConfig:
     llm_raw = raw.get("llm", {})
     detection_raw = raw.get("detection", {})
     optimization_raw = raw.get("optimization", {})
+    redaction_raw = raw.get("redaction", {})
 
     dims = detection_raw.get("sensitivity_dimensions")
     if not dims:
@@ -114,5 +133,9 @@ def load_config(config_path: Path | None = None) -> AppConfig:
         optimization=OptimizationConfig(
             enabled=optimization_raw.get("enabled", False),
             modes=optimization_raw.get("modes", ["clarity", "concise"]),
+        ),
+        redaction=RedactionConfig(
+            default_strategy=redaction_raw.get("default_strategy", "placeholder"),
+            mappings_dir=redaction_raw.get("mappings_dir"),
         ),
     )
