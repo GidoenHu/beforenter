@@ -48,6 +48,15 @@
 
 ---
 
+## 相关设计文档（`docs/designs/`）
+
+| 文件 | 简述 |
+|------|------|
+| [mvp-technical-design.md](../designs/mvp-technical-design.md) | MVP 技术栈、目录结构、API 与依赖 |
+| [core-optimization-directions.md](../designs/core-optimization-directions.md) | **核心优化双支柱**：识别/优化能力 vs 易用性与习惯融合 |
+
+---
+
 ## 当前结论（截至 2026-05-16）
 
 - **核心定位**：跨信任边界的出站治理（主权叙事 > 效率叙事）

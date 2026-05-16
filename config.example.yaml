@@ -1,0 +1,31 @@
+# BeforEnter 配置模板（可安全提交到 git）
+#
+# 使用方式（任选其一）：
+#   1) cp config.example.yaml config.yaml  再在 config.yaml 里改（该文件已被 git 忽略）
+#   2) export BEFORENTER_CONFIG=/path/to/your.yaml
+#
+# 切勿将含 api_key、内网地址、组织专有策略的文件提交到远程仓库。
+
+llm:
+  base_url: "http://localhost:11434/v1"
+  model: "qwen2.5:7b"
+  api_key: ""
+  timeout: 30
+
+detection:
+  layer1_enabled: true
+  score_threshold: 0.4
+  layer2_enabled: true
+  sensitivity_dimensions:
+    - "个人身份信息"
+    - "商业机密/财务数据"
+    - "内部项目名/代号"
+    - "未公开计划/策略"
+    - "凭证/密钥/访问令牌"
+
+redaction:
+  default_strategy: "placeholder"
+
+optimization:
+  enabled: false
+  modes: ["clarity", "concise"]

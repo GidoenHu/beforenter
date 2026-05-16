@@ -1,0 +1,118 @@
+"""
+Configuration management.
+
+Resolution order (first hit wins):
+  1. Explicit path passed to load_config()
+  2. BEFORENTER_CONFIG environment variable
+  3. ./config.yaml (local, gitignored — copy from config.example.yaml)
+  4. ./config.example.yaml (tracked template, safe to commit)
+  5. Built-in defaults if no file exists
+"""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import yaml
+
+
+@dataclass
+class LLMConfig:
+    base_url: str = "http://localhost:11434/v1"
+    model: str = "qwen2.5:7b"
+    api_key: str = ""
+    timeout: int = 30
+
+
+_DEFAULT_SENSITIVITY_DIMENSIONS: list[str] = [
+    "个人身份信息",
+    "商业机密/财务数据",
+    "内部项目名/代号",
+    "未公开计划/策略",
+    "凭证/密钥/访问令牌",
+]
+
+
+@dataclass
+class DetectionConfig:
+    layer1_enabled: bool = True
+    score_threshold: float = 0.4
+    layer2_enabled: bool = True
+    sensitivity_dimensions: list[str] = field(
+        default_factory=lambda: list(_DEFAULT_SENSITIVITY_DIMENSIONS)
+    )
+
+
+@dataclass
+class OptimizationConfig:
+    enabled: bool = False
+    modes: list[str] = field(default_factory=lambda: ["clarity", "concise"])
+
+
+@dataclass
+class AppConfig:
+    llm: LLMConfig = field(default_factory=LLMConfig)
+    detection: DetectionConfig = field(default_factory=DetectionConfig)
+    optimization: OptimizationConfig = field(default_factory=OptimizationConfig)
+
+
+def resolve_config_path(explicit: Path | None = None) -> Path | None:
+    """Return path to YAML config file, or None to use built-in defaults."""
+    root = Path(__file__).resolve().parent.parent
+
+    if explicit is not None:
+        return explicit if explicit.exists() else None
+
+    env = os.environ.get("BEFORENTER_CONFIG", "").strip()
+    if env:
+        p = Path(env).expanduser()
+        return p if p.exists() else None
+
+    local = root / "config.yaml"
+    if local.exists():
+        return local
+
+    example = root / "config.example.yaml"
+    if example.exists():
+        return example
+
+    return None
+
+
+def load_config(config_path: Path | None = None) -> AppConfig:
+    """Load configuration from YAML file."""
+    path = resolve_config_path(explicit=config_path)
+    if path is None:
+        return AppConfig()
+
+    with open(path) as f:
+        raw = yaml.safe_load(f) or {}
+
+    llm_raw = raw.get("llm", {})
+    detection_raw = raw.get("detection", {})
+    optimization_raw = raw.get("optimization", {})
+
+    dims = detection_raw.get("sensitivity_dimensions")
+    if not dims:
+        dims = list(_DEFAULT_SENSITIVITY_DIMENSIONS)
+
+    return AppConfig(
+        llm=LLMConfig(
+            base_url=llm_raw.get("base_url", "http://localhost:11434/v1"),
+            model=llm_raw.get("model", "qwen2.5:7b"),
+            api_key=llm_raw.get("api_key", ""),
+            timeout=llm_raw.get("timeout", 30),
+        ),
+        detection=DetectionConfig(
+            layer1_enabled=detection_raw.get("layer1_enabled", True),
+            score_threshold=detection_raw.get("score_threshold", 0.4),
+            layer2_enabled=detection_raw.get("layer2_enabled", True),
+            sensitivity_dimensions=dims,
+        ),
+        optimization=OptimizationConfig(
+            enabled=optimization_raw.get("enabled", False),
+            modes=optimization_raw.get("modes", ["clarity", "concise"]),
+        ),
+    )
