@@ -98,7 +98,8 @@
 - 实现层细节见同目录 [202605161000-mvp-technical-design.md](./202605161000-mvp-technical-design.md)。  
 - 产品叙事与质疑回应见 [../ideas/analysis/202605161006-deep-dive-and-positioning.md](../ideas/analysis/202605161006-deep-dive-and-positioning.md)。  
 - 构思时间线见 [../ideas/202605161003-ideas-INDEX.md](../ideas/202605161003-ideas-INDEX.md)。  
-- **试用反馈与闭环假设**（速度、误报、手动排除价值、审计/导出愿景）见 [202605161002-trial-feedback-and-learning-loop.md](./202605161002-trial-feedback-and-learning-loop.md)。
+- **试用反馈与闭环假设**（速度、误报、手动排除价值、审计/导出愿景）见 [202605161002-trial-feedback-and-learning-loop.md](./202605161002-trial-feedback-and-learning-loop.md)。  
+- **讨论沉淀（Layer 优先级、治理配置、无云端、开发清单）**见 [202605161007-northstar-layering-and-local-policy.md](./202605161007-northstar-layering-and-local-policy.md)。
 
 ---
 
@@ -116,3 +117,4 @@
 |------|------|
 | 2026-05-16 | 初版：双支柱框架、能力分层、文档关系与开放问题。 |
 | 2026-05-16 | 文件名：`202605161001-core-optimization-directions.md`（约定 **`YYYYMMDDHHmm-slug.md`**，分钟级整块时间戳；曾用 `core-optimization-directions.md` / `2026-05-16-core-optimization-directions.md`）；§五 相对链接同步。 |
+| 2026-05-16 | §五 增列 [202605161007-northstar-layering-and-local-policy.md](./202605161007-northstar-layering-and-local-policy.md) 交叉引用。 |

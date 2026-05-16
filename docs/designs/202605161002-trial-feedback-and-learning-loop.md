@@ -2,7 +2,7 @@
 
 > **日期**：2026-05-16  
 > **性质**：基于真实试用的痛点记录 + 产品/技术演进假设（非承诺路线图）。  
-> **读者**：与 [202605161000-mvp-technical-design.md](202605161000-mvp-technical-design.md)、[202605161001-core-optimization-directions.md](202605161001-core-optimization-directions.md) 交叉阅读。
+> **读者**：与 [202605161000-mvp-technical-design.md](202605161000-mvp-technical-design.md)、[202605161001-core-optimization-directions.md](202605161001-core-optimization-directions.md)、[202605161007-northstar-layering-and-local-policy.md](202605161007-northstar-layering-and-local-policy.md) 交叉阅读。
 
 ---
 
@@ -25,6 +25,13 @@
 
 - **归因**：Layer 2 的语义敏感边界偏保守时，容易把「话题」当「泄露」；Layer 1 的 NER 也可能把地名当实体。
 - **与「准确度」的关系**：这不是单靠「换更大模型」能一次解决的题，更需要 **策略（policy）+ 反例 + 用户纠偏数据** 闭环（见第 2 节）。
+
+### 1.3 Layer1 类型标签不可靠（示例：验证码被标为 DATE）
+
+- **现象**：占位符依赖 `entity_type`（如 `DATE`、`PERSON`）。试用中发现 **短信场景下 6 位验证码** 等片段，有时被 Layer1（Presidio / spaCy）标为 **`DATE`** 等**与语义不符**的类型，影响标签可信度与占位符可读性。
+- **归因**：类型名来自 **Layer1 预置识别器与 NER**，**非 LLM 单独命名**；开放文本里与「日期形态」碰撞的数值片段会反复出现**不同形态**的误标，**不限于验证码一类**。
+- **产品立场（采纳）**：**不采用**「见一例打一枪」的 **硬编码规避补丁**（如单独 if `DATE`+6 位→改类名）作为主路径——问题类别无界，长期会变成不可维护的补丁链，投入回报差。
+- **倾向**：更希望通过 **LLM 参与的语义校正 / 重分类**（在既定 Layer2 定义权框架下）统一处理「表征 vs 语义」不一致；**额外 LLM 调用与总耗时的权衡**见 [202605161007-northstar-layering-and-local-policy.md](./202605161007-northstar-layering-and-local-policy.md) **§7**（方案级，待实现选型）。
 
 ---
 
@@ -89,7 +96,7 @@
 
 | 主题 | 当前落点 | 演进时可能涉及 |
 |------|-----------|----------------|
-| Layer 1 检测 | `core/detector.py` | 自定义识别器、词表 |
+| Layer 1 检测 | `core/detector.py` | 预置识别器；**类型误标纠偏见北向星 §7**（语义校正，非补丁链） |
 | Layer 2 语义 | `core/llm.py` + `config.detection.sensitivity_dimensions` | 策略包、反例、异步与缓存 |
 | 脱敏与映射 | `core/redactor.py`、`core/mapper.py` | 扩展 `MappingStore` 或独立 `AuditStore` |
 | API | `interfaces/web/routes.py` | 新端点：历史列表、导出、可选「提交排除反馈」 |
@@ -103,3 +110,5 @@
 |------|------|
 | 2026-05-16 | 初稿：试用痛点、手动排除价值、重置 UI、审计/导出愿景与隐私边界。 |
 | 2026-05-16 | 文件名：`202605161002-trial-feedback-and-learning-loop.md`（约定 **`YYYYMMDDHHmm-slug.md`**）；文首「读者」与 §2 交叉链接同步。 |
+| 2026-05-16 | 文首读者增链 [202605161007-northstar-layering-and-local-policy.md](202605161007-northstar-layering-and-local-policy.md)（Layer 优先级与治理配置共识）。 |
+| 2026-05-16 | §1.3：记录 Layer1 类型标签误标（如验证码标 DATE）、反对硬编码补丁为主路径；方案指向北向星 §7。 |
