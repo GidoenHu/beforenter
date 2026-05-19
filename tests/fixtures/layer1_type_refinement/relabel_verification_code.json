@@ -1,0 +1,32 @@
+{
+  "name": "relabel_verification_code",
+  "description": "DATE → VERIFICATION_CODE（契约：relabel + final_type）",
+  "entities": [
+    {
+      "text": "384921",
+      "category": "DATE",
+      "start": 10,
+      "end": 16,
+      "score": 0.9,
+      "reason": ""
+    }
+  ],
+  "llm_rows": [
+    {
+      "id": 0,
+      "action": "relabel",
+      "final_type": "VERIFICATION_CODE",
+      "reason": "短信验证码形态"
+    }
+  ],
+  "expected_entities": [
+    {
+      "text": "384921",
+      "category": "VERIFICATION_CODE",
+      "start": 10,
+      "end": 16,
+      "score": 0.9,
+      "reason": "短信验证码形态"
+    }
+  ]
+}

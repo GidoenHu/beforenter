@@ -109,9 +109,20 @@
 
 ### 7.6 实现状态（代码骨架）
 
-- **路径 A（独立 LLM 调用）**已接入：`core/llm.py` 中 `LLMClient.refine_layer1_entity_types`；`interfaces/web/routes.py` 的 `/api/analyze` 在 Layer1 之后、Layer2 之前调用；`layers_used` 可能包含 `llm_layer1_types`。
-- **开关**：`detection.layer1_type_refinement_enabled`（默认 `true`，见 `config.example.yaml`）；与 `use_llm` 同时为真且存在 `llm_client` 时生效。
-- **尚未做**：与 Layer2 **并行**以压缩墙钟、路径 B/C、黄金集评测与 UI 上展示校正理由的细化。
+- **路径 A（独立 LLM 调用）**已接入：`core/llm.py` 中 `LLMClient.refine_layer1_entity_types`；**与 Layer2 并行**：当 `use_llm` 且配置同时开启类型校正与 Layer2 时，`/api/analyze` 在 `ThreadPoolExecutor` 内并发执行 `refine_layer1_entity_types` 与 `detect_semantic_sensitivity`，再合并结果（语义与合并顺序与原先串行「先 refine 再 semantic」一致；墙钟近似 `max(两路)`，见响应 `timings_ms.llm_parallel_wall_ms`）。
+- **JSON 合并契约**（无 HTTP、便于离线回归）：`core/layer1_type_refine.py` 中 `apply_layer1_type_refine_rows`；黄金集见 `tests/fixtures/layer1_type_refinement/*.json`，本地执行 `python scripts/regress_layer1_type_refinement.py`。
+- **实体类型定义**：`core/types.py` 中 `DetectedEntity`（供 `detector` / `llm` / `redactor` / 路由共用，避免轻量脚本依赖 Presidio）。
+- **`AnalyzeResponse.timings_ms`**：`layer1_ms`、`llm_refine_ms`、`llm_semantic_ms`、二者并行时的 `llm_parallel_wall_ms`、`analyze_total_ms`（本地可观测，**不上传**）。
+- **`layers_used`**：仍可能包含 `rule_ner`、`llm_layer1_types`、`llm_semantic`；任一路 LLM 失败时不追加对应层名（与原先静默降级一致）。
+- **开关**：`detection.layer1_type_refinement_enabled`（默认 `true`）；**路径 B 占位**：`detection.layer1_type_refinement_combined_in_layer2`（默认 `false`，当前**不改变**运行时，见 §7.7）。
+- **尚未做**：路径 B 的真实合流实现、路径 C、UI 上展示校正理由的细化。
+
+### 7.7 路径 B（并入单次 Layer2）可行性草案
+
+- **响应形态**：在现有 Layer2 JSON 数组之外，增加与 §7.3 一致的 `layer1_refine: [{id, action, final_type?, reason}]`（或等价嵌套对象），与 `items` 并列返回；解析器在一次 `json.loads` 后同时生成语义 span 列表与类型校正行，再调用 `apply_layer1_type_refine_rows`。
+- **提示与 token**：单次 user 消息需同时携带全文、敏感维度说明、Layer1 span 列表；长文 + 多 span 时易逼近上下文上限，需**截断策略**或「仅传 span 周边窗口」的折中（会损失部分语境，与路径 A 全文语境不对等）。
+- **失败与降级**：若 JSON 只解析出一半（仅语义块或仅 refine 块），应定义优先级（例如优先保留 Layer2 语义块，refine 回退为未校正）；与路径 A 分调用相比，**部分成功**的语义更复杂。
+- **评测**：路径 B 落地后应与路径 A 共用同一套黄金集对 **merge 后实体列表** 对齐；占位配置 `layer1_type_refinement_combined_in_layer2` 预留给「合流 prompt + 单端点」切换，避免与并行 A 的开关语义混淆。
 
 ---
 
@@ -132,3 +143,4 @@
 | 2026-05-16 | 初版：沉淀多轮讨论——Layer2 优先级与定义权、Layer1 必留、策略广义定界、无云端共识、阶段四节奏、开发跟进清单。 |
 | 2026-05-16 | 新增 **§7**：Layer1 类型标签的语义校正方案（拒硬编码补丁、A/B/C 路径、延迟与评测）；§6 增补对应开发项；§3 增补与 §7 编排衔接。 |
 | 2026-05-16 | **§7.6**：记录路径 A 代码骨架（`refine_layer1_entity_types` + analyze 编排 + `layer1_type_refinement_enabled`）。 |
+| 2026-05-17 | **§7.6**：类型校正与 Layer2 **并行**、`timings_ms`、黄金集 + `scripts/regress_layer1_type_refinement.py`、`core/layer1_type_refine.py` / `core/types.py`；**§7.7** 路径 B 可行性草案；配置占位 `layer1_type_refinement_combined_in_layer2`。 |

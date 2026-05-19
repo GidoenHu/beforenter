@@ -1,0 +1,16 @@
+{
+  "name": "drop_false_positive",
+  "description": "drop 移除一项",
+  "entities": [
+    {
+      "text": "foo",
+      "category": "PERSON",
+      "start": 0,
+      "end": 3,
+      "score": 0.5,
+      "reason": ""
+    }
+  ],
+  "llm_rows": [{ "id": 0, "action": "drop", "reason": "虚构角色名" }],
+  "expected_entities": []
+}

@@ -18,6 +18,8 @@ detection:
   layer2_enabled: true
   # 对 Layer1 实体类型做 LLM 语义校正（如 DATE→验证码类）；会增加一次 LLM 调用
   layer1_type_refinement_enabled: true
+  # 路径 B：单次 Layer2 内同时做类型复核（北向星 §7.3）；占位，当前必须为 false，true 尚无运行时合流实现
+  layer1_type_refinement_combined_in_layer2: false
   sensitivity_dimensions:
     - "个人身份信息"
     - "商业机密/财务数据"

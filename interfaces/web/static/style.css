@@ -27,10 +27,102 @@ body {
     min-height: 100vh;
 }
 
+main {
+    min-width: 0;
+}
+
+.main-layout {
+    display: block;
+}
+
+.col-input,
+.col-results {
+    min-width: 0;
+}
+
 .container {
     max-width: 800px;
     margin: 0 auto;
     padding: 2rem 1.5rem;
+}
+
+/* 桌面：加宽容器 + 双栏 + 区域内滚动 */
+@media (min-width: 900px) {
+    .container {
+        max-width: min(1280px, calc(100vw - 3rem));
+    }
+
+    .main-layout {
+        display: grid;
+        grid-template-columns: minmax(280px, 1fr) minmax(280px, 1fr);
+        gap: 1.5rem;
+        align-items: stretch;
+    }
+
+    .col-input {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .input-section {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-height: 0;
+        max-height: calc(100vh - 7rem);
+        position: sticky;
+        top: 1rem;
+    }
+
+    .input-section > label {
+        flex-shrink: 0;
+    }
+
+    .input-section .textarea-scroll {
+        flex: 1 1 auto;
+        min-height: 200px;
+        max-height: none;
+        resize: none;
+        overflow-y: auto;
+    }
+
+    .input-section .controls {
+        flex-shrink: 0;
+    }
+
+    .col-results {
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+        min-height: 0;
+        max-height: calc(100vh - 7rem);
+        overflow-y: auto;
+        padding-right: 4px;
+    }
+
+    .col-results .result-section,
+    .col-results .output-section {
+        margin-top: 0;
+        padding-top: 0;
+        border-top: none;
+    }
+
+    .col-results .result-section:not([hidden]) {
+        padding-bottom: 0.5rem;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .col-results .highlighted-text {
+        max-height: min(360px, 42vh);
+        overflow-y: auto;
+    }
+
+    .col-results #output-text {
+        min-height: 120px;
+        max-height: min(280px, 32vh);
+        overflow-y: auto;
+        resize: vertical;
+    }
 }
 
 header {
@@ -90,6 +182,12 @@ textarea {
     font-family: "SF Mono", "JetBrains Mono", monospace;
     line-height: 1.7;
     resize: vertical;
+}
+
+/* 长文本时在框内滚动（桌面双栏下由上面 media 再收紧 resize） */
+.textarea-scroll {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
 }
 
 textarea:focus {
@@ -299,11 +397,131 @@ select {
     color: var(--text-dim);
 }
 
+.timing-hint {
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    margin: -0.5rem 0 0.75rem;
+}
+
+/* 检测进行中：不确定进度条 + 步骤 */
+.analyze-progress {
+    margin-top: 1rem;
+    padding: 0.85rem 1rem;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.progress-track {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 0.65rem;
+}
+
+.progress-track::after {
+    content: "";
+    display: block;
+    height: 100%;
+    width: 35%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-hover));
+    border-radius: 2px;
+    animation: progress-indeterminate 1.1s ease-in-out infinite;
+}
+
+@keyframes progress-indeterminate {
+    0% {
+        transform: translateX(-100%);
+    }
+    100% {
+        transform: translateX(320%);
+    }
+}
+
+.progress-status {
+    font-size: 0.82rem;
+    color: var(--text-dim);
+    margin-bottom: 0.5rem;
+}
+
+.progress-steps {
+    list-style: none;
+    font-size: 0.78rem;
+    color: var(--text-dim);
+}
+
+.progress-step {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.2rem 0;
+    border-radius: 4px;
+}
+
+.progress-step::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--border);
+    flex-shrink: 0;
+}
+
+.progress-step.pending::before {
+    background: var(--border);
+}
+
+.progress-step.active {
+    color: var(--text);
+}
+
+.progress-step.active::before {
+    background: var(--accent);
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
+    animation: pulse-dot 1s ease-in-out infinite;
+}
+
+@keyframes pulse-dot {
+    50% {
+        opacity: 0.75;
+    }
+}
+
+.progress-step.done {
+    color: var(--success);
+}
+
+.progress-step.done::before {
+    background: var(--success);
+}
+
+.progress-step.skip {
+    opacity: 0.45;
+    text-decoration: line-through;
+}
+
+.progress-step.hidden-step {
+    display: none;
+}
+
 @media (max-width: 600px) {
     .container {
         padding: 1rem;
     }
     textarea {
         min-height: 140px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .progress-track::after {
+        animation: none;
+        width: 100%;
+        opacity: 0.35;
+    }
+
+    .progress-step.active::before {
+        animation: none;
     }
 }

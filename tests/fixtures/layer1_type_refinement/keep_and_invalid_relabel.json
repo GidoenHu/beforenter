@@ -1,0 +1,49 @@
+{
+  "name": "keep_and_invalid_relabel",
+  "description": "keep；非法 final_type 不生效；缺失 id 回退为 keep",
+  "entities": [
+    {
+      "text": "a",
+      "category": "DATE",
+      "start": 0,
+      "end": 1,
+      "score": 0.8,
+      "reason": ""
+    },
+    {
+      "text": "b",
+      "category": "PHONE_NUMBER",
+      "start": 2,
+      "end": 3,
+      "score": 0.8,
+      "reason": ""
+    }
+  ],
+  "llm_rows": [
+    { "id": 0, "action": "keep", "reason": "x" },
+    {
+      "id": 1,
+      "action": "relabel",
+      "final_type": "not_a_token",
+      "reason": "ignored"
+    }
+  ],
+  "expected_entities": [
+    {
+      "text": "a",
+      "category": "DATE",
+      "start": 0,
+      "end": 1,
+      "score": 0.8,
+      "reason": "x"
+    },
+    {
+      "text": "b",
+      "category": "PHONE_NUMBER",
+      "start": 2,
+      "end": 3,
+      "score": 0.8,
+      "reason": "ignored"
+    }
+  ]
+}

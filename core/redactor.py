@@ -5,7 +5,7 @@ Redaction strategies: replace detected entities with placeholders, masks, or has
 import hashlib
 from dataclasses import dataclass
 
-from .detector import DetectedEntity
+from .types import DetectedEntity
 from .mapper import MappingStore
 
 

@@ -1,0 +1,62 @@
+"""
+Layer1 实体类型语义校正：与 LLM 无关的 JSON 行合并逻辑（北向星 §7 路径 A 契约）。
+"""
+
+from __future__ import annotations
+
+import re
+
+from .types import DetectedEntity
+
+_TYPE_TOKEN_RE = re.compile(r"^[A-Z][A-Z0-9_]{0,63}$")
+
+
+def apply_layer1_type_refine_rows(
+    entities: list[DetectedEntity],
+    rows: object,
+) -> list[DetectedEntity]:
+    """
+    Merge Layer1 entities with parsed LLM type-refinement rows (northstar §7 path A JSON contract).
+    Used by LLMClient.refine_layer1_entity_types and by offline regression fixtures (no HTTP).
+    """
+    if not entities:
+        return []
+    if not isinstance(rows, list):
+        return list(entities)
+
+    by_id: dict[int, dict] = {}
+    for row in rows:
+        if not isinstance(row, dict) or "id" not in row:
+            continue
+        try:
+            rid = int(row["id"])
+        except (TypeError, ValueError):
+            continue
+        by_id[rid] = row
+
+    out: list[DetectedEntity] = []
+    for i, e in enumerate(entities):
+        row = by_id.get(i)
+        if row is None:
+            out.append(e)
+            continue
+        action = str(row.get("action", "keep")).lower().strip()
+        if action == "drop":
+            continue
+        cat = e.category
+        if action == "relabel":
+            ft = str(row.get("final_type", "")).strip()
+            if _TYPE_TOKEN_RE.fullmatch(ft):
+                cat = ft
+        reason = str(row.get("reason", "")).strip()
+        out.append(
+            DetectedEntity(
+                text=e.text,
+                category=cat,
+                start=e.start,
+                end=e.end,
+                score=e.score,
+                reason=reason,
+            )
+        )
+    return out

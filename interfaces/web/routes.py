@@ -3,11 +3,15 @@ API routes for the web interface.
 Orchestrates Layer 1 (rules+NER) and Layer 2 (LLM semantic) detection, plus redaction.
 """
 
+import time
+from concurrent.futures import ThreadPoolExecutor
+
 from pydantic import BaseModel, Field
 from fastapi import APIRouter
 
 from core.config import load_config
-from core.detector import detect, DetectedEntity
+from core.detector import detect
+from core.types import DetectedEntity
 from core.redactor import redact, restore
 from core.mapper import MappingStore
 from core.llm import LLMClient
@@ -46,6 +50,8 @@ class EntityItem(BaseModel):
 class AnalyzeResponse(BaseModel):
     entities: list[EntityItem]
     layers_used: list[str]
+    # 分层墙钟耗时（毫秒）；便于 UX 与优化，不含云端上报
+    timings_ms: dict[str, float] = Field(default_factory=dict)
 
 
 class RedactRequest(BaseModel):
@@ -79,21 +85,59 @@ class RestoreResponse(BaseModel):
     restored_text: str
 
 
+def _entity_items_to_detected(items: list[EntityItem]) -> list[DetectedEntity]:
+    return [
+        DetectedEntity(
+            text=e.text,
+            category=e.category,
+            start=e.start,
+            end=e.end,
+            score=e.score,
+            reason=e.reason,
+        )
+        for e in items
+    ]
+
+
+def _detected_to_entity_items(des: list[DetectedEntity]) -> list[EntityItem]:
+    return [
+        EntityItem(
+            text=e.text,
+            category=e.category,
+            start=e.start,
+            end=e.end,
+            score=e.score,
+            reason=e.reason,
+        )
+        for e in des
+    ]
+
+
 @router.post("/analyze", response_model=AnalyzeResponse)
 def analyze_text(req: AnalyzeRequest):
-    layers_used = []
-    all_entities: list[EntityItem] = []
+    t_analyze0 = time.perf_counter()
+    layers_used: list[str] = []
+    timings_ms: dict[str, float] = {
+        "layer1_ms": 0.0,
+        "llm_refine_ms": 0.0,
+        "llm_semantic_ms": 0.0,
+        "llm_parallel_wall_ms": 0.0,
+        "analyze_total_ms": 0.0,
+    }
 
+    all_entities: list[EntityItem] = []
     layer1_items: list[EntityItem] = []
 
     # Layer 1: Rule-based + NER
     if config.detection.layer1_enabled:
+        t0 = time.perf_counter()
         layer1_results = detect(
             text=req.text,
             language=req.language,
             categories=req.categories,
             score_threshold=req.score_threshold,
         )
+        timings_ms["layer1_ms"] = (time.perf_counter() - t0) * 1000
         layer1_items = [
             EntityItem(
                 text=e.text,
@@ -107,67 +151,97 @@ def analyze_text(req: AnalyzeRequest):
         ]
         layers_used.append("rule_ner")
 
-    # Layer 1.5: LLM type refinement (northstar §7 path A)
-    if (
+    need_refine = (
         req.use_llm
-        and llm_client
+        and llm_client is not None
         and config.detection.layer1_type_refinement_enabled
-        and layer1_items
-    ):
+        and bool(layer1_items)
+    )
+    need_semantic = (
+        req.use_llm
+        and llm_client is not None
+        and config.detection.layer2_enabled
+    )
+
+    layer1_items_refined = list(layer1_items)
+    layer2_results: list[dict] = []
+
+    def _run_refine() -> tuple[list[EntityItem], float, bool]:
+        """Returns (items, elapsed_ms, success). On failure, returns original layer1_items."""
+        t0 = time.perf_counter()
+        if not need_refine or llm_client is None:
+            return list(layer1_items), 0.0, False
         try:
-            des = [
-                DetectedEntity(
-                    text=e.text,
-                    category=e.category,
-                    start=e.start,
-                    end=e.end,
-                    score=e.score,
-                    reason=e.reason,
-                )
-                for e in layer1_items
-            ]
+            des = _entity_items_to_detected(layer1_items)
             refined = llm_client.refine_layer1_entity_types(req.text, des)
-            layer1_items = [
-                EntityItem(
-                    text=e.text,
-                    category=e.category,
-                    start=e.start,
-                    end=e.end,
-                    score=e.score,
-                    reason=e.reason,
-                )
-                for e in refined
-            ]
-            layers_used.append("llm_layer1_types")
+            return _detected_to_entity_items(refined), (time.perf_counter() - t0) * 1000, True
         except Exception:
-            pass
+            return list(layer1_items), (time.perf_counter() - t0) * 1000, False
 
-    all_entities.extend(layer1_items)
-
-    # Layer 2: LLM semantic sensitivity
-    if req.use_llm and llm_client and config.detection.layer2_enabled:
+    def _run_semantic() -> tuple[list[dict], float, bool]:
+        t0 = time.perf_counter()
+        if not need_semantic or llm_client is None:
+            return [], 0.0, False
         try:
-            layer2_results = llm_client.detect_semantic_sensitivity(
+            out = llm_client.detect_semantic_sensitivity(
                 text=req.text,
                 dimensions=config.detection.sensitivity_dimensions,
             )
-            for item in layer2_results:
-                # Avoid duplicates with Layer 1 (overlapping spans)
-                if not _overlaps_existing(item, all_entities):
-                    all_entities.append(EntityItem(
-                        text=item["text"],
-                        category=item["category"],
-                        start=item["start"],
-                        end=item["end"],
-                        score=0.7,
-                        reason=item.get("reason", ""),
-                    ))
-            layers_used.append("llm_semantic")
+            return out, (time.perf_counter() - t0) * 1000, True
         except Exception:
-            pass  # LLM failure shouldn't block Layer 1 results
+            return [], (time.perf_counter() - t0) * 1000, False
+
+    if need_refine and need_semantic:
+        t_par = time.perf_counter()
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            fut_ref = pool.submit(_run_refine)
+            fut_sem = pool.submit(_run_semantic)
+            ref_items, ref_ms, ref_ok = fut_ref.result()
+            sem_items, sem_ms, sem_ok = fut_sem.result()
+        timings_ms["llm_parallel_wall_ms"] = (time.perf_counter() - t_par) * 1000
+        timings_ms["llm_refine_ms"] = ref_ms
+        timings_ms["llm_semantic_ms"] = sem_ms
+        layer1_items_refined = ref_items
+        layer2_results = sem_items
+        if ref_ok:
+            layers_used.append("llm_layer1_types")
+        if sem_ok:
+            layers_used.append("llm_semantic")
+    elif need_refine:
+        ref_items, ref_ms, ref_ok = _run_refine()
+        timings_ms["llm_refine_ms"] = ref_ms
+        layer1_items_refined = ref_items
+        if ref_ok:
+            layers_used.append("llm_layer1_types")
+    elif need_semantic:
+        sem_items, sem_ms, sem_ok = _run_semantic()
+        timings_ms["llm_semantic_ms"] = sem_ms
+        layer2_results = sem_items
+        if sem_ok:
+            layers_used.append("llm_semantic")
+
+    all_entities.extend(layer1_items_refined)
+
+    for item in layer2_results:
+        if not _overlaps_existing(item, all_entities):
+            all_entities.append(
+                EntityItem(
+                    text=item["text"],
+                    category=item["category"],
+                    start=item["start"],
+                    end=item["end"],
+                    score=0.7,
+                    reason=item.get("reason", ""),
+                )
+            )
 
     all_entities.sort(key=lambda e: e.start)
-    return AnalyzeResponse(entities=all_entities, layers_used=layers_used)
+    timings_ms["analyze_total_ms"] = (time.perf_counter() - t_analyze0) * 1000
+    return AnalyzeResponse(
+        entities=all_entities,
+        layers_used=layers_used,
+        timings_ms=timings_ms,
+    )
 
 
 @router.post("/redact", response_model=RedactResponse)

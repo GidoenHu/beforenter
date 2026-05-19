@@ -2,20 +2,10 @@
 Sensitive entity detection, wrapping Presidio Analyzer.
 """
 
-from dataclasses import dataclass
 from presidio_analyzer import AnalyzerEngine, RecognizerRegistry
 from presidio_analyzer.nlp_engine import NlpEngineProvider
 
-
-@dataclass
-class DetectedEntity:
-    text: str
-    category: str
-    start: int
-    end: int
-    score: float
-    reason: str = ""
-
+from .types import DetectedEntity
 
 _engine_cache: dict[str, AnalyzerEngine] = {}
 
