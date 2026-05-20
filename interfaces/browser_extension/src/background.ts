@@ -1,17 +1,28 @@
 import {
+  DEFAULT_API_BASE,
+  STORAGE_KEYS,
+} from "./config/extension-config";
+import {
   isOptimizeMessage,
   type BeforenterOptimizeResponse,
 } from "./messages";
 
-/** 与 README 中 `uvicorn … --port 8000` 一致；可改源码或后续改 storage。 */
-const API_BASE = "http://127.0.0.1:8000";
+async function getApiBase(): Promise<string> {
+  const items = await chrome.storage.local.get(STORAGE_KEYS.apiBaseUrl);
+  const v = items[STORAGE_KEYS.apiBaseUrl];
+  if (typeof v === "string" && /^https?:\/\//i.test(v.trim())) {
+    return v.trim().replace(/\/$/, "");
+  }
+  return DEFAULT_API_BASE;
+}
 
 chrome.runtime.onMessage.addListener(
   (message: unknown): Promise<BeforenterOptimizeResponse> | undefined => {
     if (!isOptimizeMessage(message)) return undefined;
     return (async (): Promise<BeforenterOptimizeResponse> => {
+      const base = await getApiBase();
       try {
-        const res = await fetch(`${API_BASE}/api/optimize`, {
+        const res = await fetch(`${base}/api/optimize`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({

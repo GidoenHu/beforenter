@@ -1,6 +1,6 @@
 /**
  * ChatGPT 网页主输入区探测（DOM 常变，需随站点改版维护）。
- * 策略：优先从发送按钮向上找表单/容器内的可编辑区；失败则按视口下方大块 contenteditable 启发式。
+ * 设计：docs/designs/202605201200-browser-extension-ui-toolbar-config-ddd.md
  */
 
 function visible(el: HTMLElement): boolean {
@@ -11,31 +11,40 @@ function visible(el: HTMLElement): boolean {
   return true;
 }
 
-function findViaSendButton(): HTMLElement | null {
-  const send =
+function querySend(): HTMLElement | null {
+  return (
     document.querySelector<HTMLElement>('button[data-testid="send-button"]') ||
     document.querySelector<HTMLElement>('button[aria-label="Send prompt"]') ||
-    document.querySelector<HTMLElement>('button[aria-label*="Send" i]');
+    document.querySelector<HTMLElement>('button[aria-label*="Send" i]')
+  );
+}
+
+function findSendAndEditable(): {
+  send: HTMLElement;
+  composer: HTMLElement;
+  shell: HTMLElement;
+} | null {
+  const send = querySend();
   if (!send) return null;
 
   const shell =
-    send.closest("form") ||
-    send.closest('[class*="composer"]') ||
-    send.closest("footer") ||
-    send.parentElement?.parentElement?.parentElement;
+    (send.closest("form") as HTMLElement | null) ||
+    (send.closest('[class*="composer"]') as HTMLElement | null) ||
+    (send.closest("footer") as HTMLElement | null) ||
+    (send.parentElement?.parentElement?.parentElement as HTMLElement | null);
   if (!shell) return null;
 
   const editable = shell.querySelector<HTMLElement>(
     'div[contenteditable="true"][role="textbox"], div[contenteditable="true"], textarea'
   );
   if (!editable || !visible(editable)) return null;
-  return editable;
+  return { send, composer: editable, shell };
 }
 
 function findViaHeuristic(): HTMLElement | null {
   const nodes = [
     ...Array.from(document.querySelectorAll<HTMLElement>('div[contenteditable="true"][role="textbox"]')),
-    ...Array.from(document.querySelectorAll<HTMLElement>('textarea#prompt-textarea')),
+    ...Array.from(document.querySelectorAll<HTMLElement>("textarea#prompt-textarea")),
     ...Array.from(document.querySelectorAll<HTMLElement>("textarea[placeholder]")),
   ];
 
@@ -53,16 +62,109 @@ function findViaHeuristic(): HTMLElement | null {
   return scored[0]?.el ?? null;
 }
 
-export function findChatComposer(): HTMLElement | null {
-  return findViaSendButton() ?? findViaHeuristic();
+/** 在工具栏行内，插在「语音」左侧；找不到语音则插在发送前。 */
+export function findToolbarInsertAnchor(toolbar: HTMLElement, send: HTMLElement): HTMLElement {
+  const buttons = Array.from(toolbar.querySelectorAll<HTMLElement>("button")).filter(visible);
+  const sendIdx = buttons.indexOf(send);
+  const idx = sendIdx >= 0 ? sendIdx : buttons.length - 1;
+  for (let i = idx - 1; i >= 0; i--) {
+    const b = buttons[i]!;
+    const lab = (b.getAttribute("aria-label") || "").toLowerCase();
+    const tid = (b.getAttribute("data-testid") || "").toLowerCase();
+    if (
+      lab.includes("voice") ||
+      lab.includes("dictat") ||
+      lab.includes("microphone") ||
+      lab.includes("speech") ||
+      lab.includes("话筒") ||
+      tid.includes("voice") ||
+      tid.includes("microphone")
+    ) {
+      return b;
+    }
+  }
+  return send;
 }
 
-export function watchChatComposer(onChange: (el: HTMLElement | null) => void): () => void {
-  let last: HTMLElement | null = null;
+function resolveToolbar(send: HTMLElement): HTMLElement | null {
+  let el: HTMLElement | null = send.parentElement as HTMLElement | null;
+  for (let i = 0; i < 4 && el; i++) {
+    const style = getComputedStyle(el);
+    const flex = style.display.includes("flex") || style.display === "inline-flex";
+    const hasSend = el.contains(send);
+    const btnCount = el.querySelectorAll("button").length;
+    if (hasSend && flex && btnCount >= 1) return el;
+    el = el.parentElement as HTMLElement | null;
+  }
+  return (send.parentElement as HTMLElement) || null;
+}
+
+export type ComposerMountContext =
+  | {
+      kind: "toolbar";
+      composer: HTMLElement;
+      toolbar: HTMLElement;
+      send: HTMLElement;
+    }
+  | { kind: "composer-fallback"; composer: HTMLElement };
+
+export function findComposerMountContext(): ComposerMountContext | null {
+  const se = findSendAndEditable();
+  if (se) {
+    const toolbar = resolveToolbar(se.send);
+    if (toolbar?.contains(se.send)) {
+      return {
+        kind: "toolbar",
+        composer: se.composer,
+        toolbar,
+        send: se.send,
+      };
+    }
+    return { kind: "composer-fallback", composer: se.composer };
+  }
+
+  const composer = findViaHeuristic();
+  if (!composer) return null;
+
+  const send = querySend();
+  if (send) {
+    const shell =
+      (send.closest("form") as HTMLElement | null) ||
+      (send.closest('[class*="composer"]') as HTMLElement | null) ||
+      (send.closest("footer") as HTMLElement | null);
+    if (shell?.contains(composer)) {
+      const toolbar = resolveToolbar(send);
+      if (toolbar?.contains(send)) {
+        return {
+          kind: "toolbar",
+          composer,
+          toolbar,
+          send,
+        };
+      }
+    }
+  }
+
+  return { kind: "composer-fallback", composer };
+}
+
+function contextKey(ctx: ComposerMountContext | null): string {
+  if (!ctx) return "";
+  if (ctx.kind === "toolbar") {
+    return `t:${ctx.toolbar}:${ctx.send}:${ctx.composer}`;
+  }
+  return `f:${ctx.composer}`;
+}
+
+export function watchComposerMountContext(
+  onChange: (ctx: ComposerMountContext | null) => void
+): () => void {
+  let lastKey = "";
   const tick = () => {
-    const next = findChatComposer();
-    if (next !== last) {
-      last = next;
+    const next = findComposerMountContext();
+    const key = contextKey(next);
+    if (key !== lastKey) {
+      lastKey = key;
       onChange(next);
     }
   };
@@ -83,4 +185,9 @@ export function watchChatComposer(onChange: (el: HTMLElement | null) => void): (
     mo.disconnect();
     ro?.disconnect();
   };
+}
+
+/** @deprecated 仅兼容旧调用；请用 findComposerMountContext */
+export function findChatComposer(): HTMLElement | null {
+  return findComposerMountContext()?.composer ?? null;
 }

@@ -1,14 +1,14 @@
-import { watchChatComposer } from "../adapters/chatgpt-dom";
-import { mountComposerMarker } from "../ui/composer-marker";
+import { watchComposerMountContext } from "../adapters/chatgpt-dom";
+import { mountComposerAction } from "../ui/composer-marker";
 import { openOptimizePanel } from "../ui/optimize-panel";
 
 let unmountMarker: (() => void) | null = null;
 
-watchChatComposer((composer) => {
+watchComposerMountContext((ctx) => {
   unmountMarker?.();
   unmountMarker = null;
-  if (!composer) return;
-  unmountMarker = mountComposerMarker(composer, () => {
-    openOptimizePanel(composer);
+  if (!ctx) return;
+  unmountMarker = mountComposerAction(ctx, () => {
+    openOptimizePanel(ctx.composer);
   });
 });
