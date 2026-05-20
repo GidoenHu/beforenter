@@ -72,7 +72,8 @@ beforenter/
 
 - **Chrome Manifest V3**：`content_scripts` 匹配目标域名；`service_worker` 负责消息与存储。  
 - **多站点适配**：按主机拆分 **Adapter**（选择器、输入事件、是否与 SPA 路由同步）；**版本化**各站 DOM 契约，避免一处改版全网挂。  
-- **首期站点**：ChatGPT、Gemini、DeepSeek 网页版（**具体 URL 模式与维护策略**在实现 issue 中列出）。
+- **首期站点**：ChatGPT、Gemini、DeepSeek 网页版（**具体 URL 模式与维护策略**在实现 issue 中列出）。  
+- **次目标（扩展兼容面）**：在 **非主叙事**（仍以 Chat 类站点为主产品）前提下，增加 **「长文本可编辑区」启发式宿主**——对未单独适配的页面，用 **面积 / 多行 / 可见性** 等条件识别 `textarea` 或 `contenteditable`（排除密码、搜索框等），挂载 **回退浮标**（见 [202605201200](./202605201200-browser-extension-ui-toolbar-config-ddd.md) 中 composer-fallback 思路）；典型附带场景如 **Google 翻译** 源文框。**不**追求与原生工具栏并列（未知 DOM），以降低误报与维护成本；用户 **显式点击** 后才请求整理。
 
 ### 4.2 能力与本地 `core` 的三种耦合强度（择一路做 MVP，再演进）
 
@@ -100,6 +101,7 @@ beforenter/
 | **P1 最小整理** | 一键「压缩冗余 / 列要点」侧栏或浮层 | 用户可对比原文与建议，手动采纳 |
 | **P2 策略对齐** | 与 `prompts/` 或本机 API 对齐的 profile 切换 | 同一策略在 Web MVP 与扩展侧表现可对照 |
 | **P3 敏感协作** | 可选：调用本机检测或轻量规则，**不抢「质量主叙事」** | 误报率与打断率可控 |
+| **P4 通用长文本宿主（次目标）** | `content_scripts` 扩大匹配或 **可选全站 + 白/黑名单**；**启发式**锁定「长文本」输入区，**仅回退浮标** + 现有整理浮层；**非**主产品叙事（翻译框、长评论等属附带） | 在 2～3 个未适配站点上误报可接受；用户未点击不出现网络请求；选项页可关闭「通用探测」 |
 
 ---
 
@@ -110,6 +112,7 @@ beforenter/
 | `interfaces/browser_extension/` 目录与 README | 已有 |
 | 站点 Adapter 与 MV3 骨架 | **工具栏并列 B** + 回退浮标；**P1**：磨砂可拖浮层、`storage` 记忆、**两阶段整理**（chip +「开始整理」+ 可选记住）+ `/api/optimize`（L1）；**手测通过**（本地 Chrome + ChatGPT） |
 | 与 `core` 的 L0/L1 桥接方案定稿 | L1：HTTP 调本机 FastAPI；引擎配置仍在 `config.yaml`（见 [202605201200](./202605201200-browser-extension-ui-toolbar-config-ddd.md)） |
+| **P4 通用长文本宿主** | **计划中**（见 §4.1、§5 **P4**；实现见 [202605211800](./202605211800-browser-extension-remote-llm-byok-and-cloud.md) 第 12 章阶段 6） |
 
 ---
 
@@ -121,6 +124,7 @@ beforenter/
 | [202605161007-northstar-layering-and-local-policy.md](./202605161007-northstar-layering-and-local-policy.md) | 隐私与 Layer 定义权 |
 | [202605191200-configuration-and-prompt-assets.md](./202605191200-configuration-and-prompt-assets.md) | Prompt 与配置分层 |
 | [202605201200-browser-extension-ui-toolbar-config-ddd.md](./202605201200-browser-extension-ui-toolbar-config-ddd.md) | 扩展 UI/配置 DDD、工具栏挂载、浮层交互与 storage |
+| [202605211800-browser-extension-remote-llm-byok-and-cloud.md](./202605211800-browser-extension-remote-llm-byok-and-cloud.md) | BYOK、内置/自定义 optimize mode、官方云代理（无裸密钥）；与本机路径对照与分阶段验收 |
 
 ---
 
@@ -130,4 +134,4 @@ beforenter/
 |------|------|
 | 2026-05-19 | 初版：MVP-B 定位、与 MVP-A 关系、技术路线、合规与里程碑。 |
 | 2026-05-19 | §0、§3、目录树：明确 `core/` 为 Python/MVP-A 主干；扩展为 TS；共享以契约/资源/本机 API 为主；指向 `docs/README.md` 仓库分层。 |
-| 2026-05-21 | §6：P1 两阶段整理与手测结论；与 [202605201200](./202605201200-browser-extension-ui-toolbar-config-ddd.md) 对齐。 |
+| 2026-05-22 | §4.1 / §5 / §6：增加 **P4 通用长文本宿主**（启发式、次目标）；与逐站 Adapter 并存。 |

@@ -6,6 +6,7 @@
 |------|------|
 | [202605191400-browser-extension-enter-before-mvp.md](../../docs/designs/202605191400-browser-extension-enter-before-mvp.md) | MVP-B 总规划、里程碑、合规 |
 | [202605201200-browser-extension-ui-toolbar-config-ddd.md](../../docs/designs/202605201200-browser-extension-ui-toolbar-config-ddd.md) | **DDD**：限界上下文、配置边界、工具栏/浮层行为（agent 先读后改） |
+| [202605211800-browser-extension-remote-llm-byok-and-cloud.md](../../docs/designs/202605211800-browser-extension-remote-llm-byok-and-cloud.md) | **远端 LLM**：BYOK、内置/自定义 mode、官方云代理（开发指南） |
 
 ## 构建与加载
 
@@ -43,6 +44,7 @@ uvicorn interfaces.web.app:app --reload --port 8000
 
 ## 其它
 
+- **路线图**：Chat 类站点 **Adapter + 工具栏** 为主；**P4** 计划增加 **通用长文本启发式宿主**（翻译等场景为次目标，仅回退浮标），见 [191400 里程碑 P4](../../docs/designs/202605191400-browser-extension-enter-before-mvp.md) 与 [211800 阶段 6](../../docs/designs/202605211800-browser-extension-remote-llm-byok-and-cloud.md)。  
 - **验收**（2026-05）：方案 A（打开浮层不自动请求）、模式 chip、「记住」、`/api/optimize`、再次整理与替换输入框，已在 **本地 Chrome + ChatGPT** 手测通过。
 - **DOM** 会随 ChatGPT 改版失效，见 `src/adapters/chatgpt-dom.ts`。
 - **替换输入框** 使用 `insertText` / `textarea.value`；ProseMirror 若不兼容再专项适配。
