@@ -1,15 +1,14 @@
 import { watchChatComposer } from "../adapters/chatgpt-dom";
-import type { ComposerStateMessage } from "../messages";
+import { mountComposerMarker } from "../ui/composer-marker";
+import { openOptimizePanel } from "../ui/optimize-panel";
 
-const post = (found: boolean) => {
-  const msg: ComposerStateMessage = {
-    type: "BEFORENTER_COMPOSER_STATE",
-    found,
-    host: location.hostname,
-  };
-  void chrome.runtime.sendMessage(msg);
-};
+let unmountMarker: (() => void) | null = null;
 
-watchChatComposer((el) => {
-  post(Boolean(el));
+watchChatComposer((composer) => {
+  unmountMarker?.();
+  unmountMarker = null;
+  if (!composer) return;
+  unmountMarker = mountComposerMarker(composer, () => {
+    openOptimizePanel(composer);
+  });
 });

@@ -1,13 +1,15 @@
 {
   "manifest_version": 3,
   "name": "Beforenter (MVP)",
-  "version": "0.0.1",
-  "description": "Enter 前整理 — P0：识别 ChatGPT 主输入区（无自动改写）。",
+  "version": "0.0.2",
+  "description": "Enter 前整理：ChatGPT 输入区浮标 + 本机 optimize（P1）。",
   "permissions": [],
   "host_permissions": [
     "https://chatgpt.com/*",
     "https://*.chatgpt.com/*",
-    "https://chat.openai.com/*"
+    "https://chat.openai.com/*",
+    "http://127.0.0.1/*",
+    "http://localhost/*"
   ],
   "background": {
     "service_worker": "background.js"

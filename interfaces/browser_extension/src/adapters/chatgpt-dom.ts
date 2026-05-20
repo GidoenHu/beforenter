@@ -34,9 +34,9 @@ function findViaSendButton(): HTMLElement | null {
 
 function findViaHeuristic(): HTMLElement | null {
   const nodes = [
-    ...document.querySelectorAll<HTMLElement>('div[contenteditable="true"][role="textbox"]'),
-    ...document.querySelectorAll<HTMLElement>('textarea#prompt-textarea'),
-    ...document.querySelectorAll<HTMLElement>("textarea[placeholder]"),
+    ...Array.from(document.querySelectorAll<HTMLElement>('div[contenteditable="true"][role="textbox"]')),
+    ...Array.from(document.querySelectorAll<HTMLElement>('textarea#prompt-textarea')),
+    ...Array.from(document.querySelectorAll<HTMLElement>("textarea[placeholder]")),
   ];
 
   const scored = nodes

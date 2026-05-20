@@ -1,17 +1,21 @@
-/** Content script ↔ service worker（后续 L1 / 侧栏可复用） */
+/** Content ↔ service worker：本机 optimize 等 */
 
-export type ComposerStateMessage = {
-  type: "BEFORENTER_COMPOSER_STATE";
-  found: boolean;
-  host: string;
+export type BeforenterOptimizeMessage = {
+  type: "BEFORENTER_OPTIMIZE";
+  text: string;
+  modes?: string[];
+  context?: string;
 };
 
-export function isComposerStateMessage(x: unknown): x is ComposerStateMessage {
+export type BeforenterOptimizeResponse =
+  | { ok: true; optimized: string }
+  | { ok: false; error: string };
+
+export function isOptimizeMessage(x: unknown): x is BeforenterOptimizeMessage {
   return (
     typeof x === "object" &&
     x !== null &&
-    (x as ComposerStateMessage).type === "BEFORENTER_COMPOSER_STATE" &&
-    typeof (x as ComposerStateMessage).found === "boolean" &&
-    typeof (x as ComposerStateMessage).host === "string"
+    (x as BeforenterOptimizeMessage).type === "BEFORENTER_OPTIMIZE" &&
+    typeof (x as BeforenterOptimizeMessage).text === "string"
   );
 }
