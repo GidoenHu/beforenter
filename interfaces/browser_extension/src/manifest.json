@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "Beforenter (MVP)",
+  "version": "0.0.1",
+  "description": "Enter 前整理 — P0：识别 ChatGPT 主输入区（无自动改写）。",
+  "permissions": [],
+  "host_permissions": [
+    "https://chatgpt.com/*",
+    "https://*.chatgpt.com/*",
+    "https://chat.openai.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Beforenter"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://*.chatgpt.com/*",
+        "https://chat.openai.com/*"
+      ],
+      "js": ["chatgpt.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

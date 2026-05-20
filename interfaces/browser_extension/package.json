@@ -1,0 +1,15 @@
+{
+  "name": "beforenter-browser-extension",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Beforenter MVP-B — Enter 前整理（Chrome MV3）",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "watch": "node scripts/build.mjs --watch"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.280",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.0"
+  }
+}

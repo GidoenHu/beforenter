@@ -29,7 +29,7 @@ beforenter/
     └── designs/
 ```
 
-`interfaces/browser_extension/` 在代码落盘前可为占位（仅 `README.md` 说明边界）；本设计文档为**规划真源**，随实现更新 §6 状态表。
+`interfaces/browser_extension/`：独立 `package.json` + MV3 构建（见该目录 `README.md`）；本设计文档为**规划真源**，随实现更新 §6 状态表。
 
 ---
 
@@ -107,9 +107,9 @@ beforenter/
 
 | 项 | 状态 |
 |----|------|
-| `interfaces/browser_extension/` 目录与 README | 待建 |
-| 站点 Adapter 与 MV3 骨架 | 未开始 |
-| 与 `core` 的 L0/L1 桥接方案定稿 | 本稿 §4.2 |
+| `interfaces/browser_extension/` 目录与 README | 已有 |
+| 站点 Adapter 与 MV3 骨架 | **P0**：ChatGPT 主输入区探测 + 扩展角标；`npm run build` → `dist/` |
+| 与 `core` 的 L0/L1 桥接方案定稿 | 本稿 §4.2（代码未接） |
 
 ---
 
@@ -130,3 +130,4 @@ beforenter/
 |------|------|
 | 2026-05-19 | 初版：MVP-B 定位、与 MVP-A 关系、技术路线、合规与里程碑。 |
 | 2026-05-19 | §0、§3、目录树：明确 `core/` 为 Python/MVP-A 主干；扩展为 TS；共享以契约/资源/本机 API 为主；指向 `docs/README.md` 仓库分层。 |
+| 2026-05-20 | §6：P0 探针落盘（MV3 + TS + ChatGPT `adapters/chatgpt-dom`）；构建见 `interfaces/browser_extension/README.md`。 |
