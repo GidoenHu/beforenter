@@ -108,7 +108,7 @@ beforenter/
 | 项 | 状态 |
 |----|------|
 | `interfaces/browser_extension/` 目录与 README | 已有 |
-| 站点 Adapter 与 MV3 骨架 | **P0**：ChatGPT 主输入区探测 + 扩展角标；`npm run build` → `dist/` |
+| 站点 Adapter 与 MV3 骨架 | **P0+**：输入区右下角浮标；**P1**：侧栏调本机 `/api/optimize` + 一键替换 |
 | 与 `core` 的 L0/L1 桥接方案定稿 | 本稿 §4.2（代码未接） |
 
 ---
@@ -130,4 +130,4 @@ beforenter/
 |------|------|
 | 2026-05-19 | 初版：MVP-B 定位、与 MVP-A 关系、技术路线、合规与里程碑。 |
 | 2026-05-19 | §0、§3、目录树：明确 `core/` 为 Python/MVP-A 主干；扩展为 TS；共享以契约/资源/本机 API 为主；指向 `docs/README.md` 仓库分层。 |
-| 2026-05-20 | §6：P0 探针落盘（MV3 + TS + ChatGPT `adapters/chatgpt-dom`）；构建见 `interfaces/browser_extension/README.md`。 |
+| 2026-05-20 | P0 探针 + §6；P0+ 输入区浮标；P1 调本机 `/api/optimize`、FastAPI CORS、弃 toolbar 角标。见 `interfaces/browser_extension/README.md`。 |
