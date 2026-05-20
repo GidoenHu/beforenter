@@ -97,8 +97,8 @@
 
 | 主题 | 当前落点 | 演进时可能涉及 |
 |------|-----------|----------------|
-| Layer 1 检测 | `core/detector.py` | 预置识别器；**类型误标纠偏见北向星 §7**（语义校正，非补丁链） |
-| Layer 2 语义 | `core/llm.py` + `config.detection.sensitivity_dimensions` | 策略包、反例、异步与缓存 |
+| Layer 1 检测 | `core/detection/detector.py` | 预置识别器；**类型误标纠偏见北向星 §7**（语义校正，非补丁链） |
+| Layer 2 语义 | `core/llm/client.py`、`core/llm/prompt_loader.py` | 策略包、反例、异步与缓存 |
 | 脱敏与映射 | `core/redactor.py`、`core/mapper.py` | 扩展 `MappingStore` 或独立 `AuditStore` |
 | API | `interfaces/web/routes.py` | 新端点：历史列表、导出、可选「提交排除反馈」 |
 | 前端 | `interfaces/web/static/*` | 重置、历史侧栏、导出按钮 |

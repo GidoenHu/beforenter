@@ -15,9 +15,8 @@
 | **A. 识别与优化能力** | 在信任边界内，把「该遮的遮对、该留的留准、可选地改得好」 | 可评测、可版本化、可合规叙事；**策略与数据闭环**比单点模型更强 | 纯追「更大模型」边际效益递减；过度承诺易翻车 |
 | **B. 易用性与习惯融合** | 在真实工作流里**低摩擦**地完成「出站前一拍」 | **触达与交互设计**；与 IDE / 浏览器 / Agent 宿主的原生耦合 | 场景碎片化；被平台政策或大厂内建设施替代一部分 |
 
-**关系**：A 决定「值不值信任」；B 决定「用不用得起来」。没有 A，B 只是漂亮壳子；没有 B，A 只停留在 demo。MVP 可以 **A 先达可用底线 + B 在单场景做到极致**，再横向复制 B。
-
----
+**关系**：A 决定「值不值信任」；B 决定「用不用得起来」。没有 A，B 只是漂亮壳子；没有 B，A 只停留在 demo。MVP 可以 **A 先达可用底线 + B 在单场景做到极致**，再横向复制 B。  
+**延伸**：浏览器内「Enter 前整理」作为支柱 B 的高摩擦场景，见 [202605191400-browser-extension-enter-before-mvp.md](./202605191400-browser-extension-enter-before-mvp.md)（与本地 Web MVP-A 平级）。
 
 ## 二、支柱 A：识别与优化能力——层次与手段
 
@@ -118,3 +117,4 @@
 | 2026-05-16 | 初版：双支柱框架、能力分层、文档关系与开放问题。 |
 | 2026-05-16 | 文件名：`202605161001-core-optimization-directions.md`（约定 **`YYYYMMDDHHmm-slug.md`**，分钟级整块时间戳；曾用 `core-optimization-directions.md` / `2026-05-16-core-optimization-directions.md`）；§五 相对链接同步。 |
 | 2026-05-16 | §五 增列 [202605161007-northstar-layering-and-local-policy.md](./202605161007-northstar-layering-and-local-policy.md) 交叉引用。 |
+| 2026-05-19 | §一「关系」段末：链至 MVP-B 浏览器扩展 [202605191400-browser-extension-enter-before-mvp.md](./202605191400-browser-extension-enter-before-mvp.md)（支柱 B 场景）。 |

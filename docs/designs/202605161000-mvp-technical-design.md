@@ -2,7 +2,8 @@
 
 > **日期**：2026-05-16  
 > **目标**：验证「贴入文本 → 识别敏感实体 → 高亮 → 脱敏 → 输出可用文本」的核心循环  
-> **约束**：纯本地运行，不出站，Python 实现，接受手动成本
+> **约束**：纯本地运行，不出站，Python 实现，接受手动成本  
+> **平行线**：浏览器扩展（Enter 前整理、网页 Chat 宿主）见 [202605191400-browser-extension-enter-before-mvp.md](./202605191400-browser-extension-enter-before-mvp.md)，与本文 **MVP-A** 平级，代码入口为 `interfaces/browser_extension/`（与 `interfaces/web/` 并列）。**文档/仓库分层**（全形态 vs 各形态、Python/TS 边界）见 [docs/README.md](../README.md)。
 
 ---
 
@@ -78,15 +79,22 @@ beforenter/
 ├── docs/
 │   ├── ideas/
 │   └── designs/
+├── prompts/                     # LLM 提示词 YAML（默认 default.yaml）
 ├── core/                        # 核心引擎，不绑定任何 UI
 │   ├── __init__.py
-│   ├── detector.py              # Layer 1: 规则 + NER 检测
-│   ├── llm.py                   # Layer 2 & 3: LLM 语义检测 + 表达优化
+│   ├── types.py                 # 共享领域类型（如 DetectedEntity）
+│   ├── config.py                # 配置加载
+│   ├── detection/               # Layer1：规则 + NER；Layer1.5 类型合并（无 HTTP）
+│   │   ├── detector.py
+│   │   └── layer1_type_refine.py
+│   ├── llm/                     # Layer2/3：提示加载 + OpenAI 兼容客户端
+│   │   ├── prompt_loader.py
+│   │   └── client.py
 │   ├── redactor.py              # 脱敏策略：占位符、掩码、哈希
-│   ├── mapper.py                # 占位符 ↔ 原文 的可逆映射
-│   └── config.py                # 配置加载
-├── interfaces/                  # 各形态的薄壳/入口
-│   └── web/                     # MVP: 本地 Web UI
+│   └── mapper.py                # 占位符 ↔ 原文 的可逆映射
+├── interfaces/                  # 各形态的薄壳/入口（MVP-A / MVP-B 平级）
+│   ├── web/                     # MVP-A：本地 Web UI
+│   └── browser_extension/       # MVP-B：Chrome 扩展（规划见 designs/202605191400-…）
 │       ├── app.py               # FastAPI 入口
 │       ├── routes.py            # API 路由
 │       └── static/              # 前端静态文件
@@ -98,7 +106,8 @@ beforenter/
 
 **设计原则**：
 - `core/` 是纯 Python 库，可被任何接口层导入
-- `core/llm.py` 使用 OpenAI 兼容格式调用用户配置的端点（Ollama/vLLM/私有 API）
+- `core/llm/client.py` 使用 OpenAI 兼容格式调用用户配置的端点（Ollama/vLLM/私有 API）
+- LLM 提示与任务级温度默认自 **`prompts/default.yaml`** 加载，主配置 `llm.prompts_file` 指定路径（与密钥类配置分离）；见 [202605191200-configuration-and-prompt-assets.md](./202605191200-configuration-and-prompt-assets.md)
 - `interfaces/` 下每种形态是独立入口，共享 `core/`
 - 未来加 `interfaces/cli/`、`interfaces/gateway/` 不需要动 `core/`
 
@@ -187,7 +196,7 @@ ollama pull qwen2.5:7b
 
 | 步骤 | 内容 | 预期耗时 |
 |------|------|----------|
-| 1 | 搭建 `core/detector.py`：跑通 Presidio 检测中英文 PII | 半天 |
+| 1 | 搭建 `core/detection/detector.py`：跑通 Presidio 检测中英文 PII | 半天 |
 | 2 | 搭建 `core/redactor.py` + `mapper.py`：脱敏 + 映射 | 半天 |
 | 3 | 搭建 `server/`：FastAPI 两个端点 | 2~3小时 |
 | 4 | 搭建 `web/`：贴入、高亮、确认、输出的交互 | 半天~1天 |
@@ -202,7 +211,7 @@ ollama pull qwen2.5:7b
 - 试用反馈中的演进方向（检测速度、误报类型、审计导出、用户排除落库）：见 [202605161002-trial-feedback-and-learning-loop.md](202605161002-trial-feedback-and-learning-loop.md)
 - 自定义识别规则（用户添加正则、关键词黑名单）
 - 还原功能（粘贴 AI 回复 → 自动将占位符替换回原文）
-- 浏览器插件形态（调用同一套 /api/analyze + /api/redact）
+- 浏览器扩展（网页 Chat 内 Enter 前整理、与 Web MVP 平级）：见 [202605191400-browser-extension-enter-before-mvp.md](./202605191400-browser-extension-enter-before-mvp.md)；可复用本机 `/api/analyze` + `/api/redact` 或独立 L0 前端路径
 - 策略配置持久化（保存为 YAML/JSON，可分享）
 - 多轮会话上下文管理（超出 MVP）
 
@@ -214,3 +223,5 @@ ollama pull qwen2.5:7b
 |------|------|
 | 2026-05-16 | 初版：流程、选型、结构、API、依赖与开发计划。 |
 | 2026-05-16 | 文件名：`202605161000-mvp-technical-design.md`（约定 **`YYYYMMDDHHmm-slug.md`**，曾用 `2026-05-16-mvp-technical-design.md`）；§7 试用反馈链接与交叉引用随重命名更新；本 Changelog 建立。 |
+| 2026-05-19 | 文首与 §3：标明 **MVP-A**；与 MVP-B 浏览器扩展设计 [202605191400-browser-extension-enter-before-mvp.md](./202605191400-browser-extension-enter-before-mvp.md) 交叉引用；§3 结构树含 `interfaces/browser_extension/`；§7 扩展点更新。 |
+| 2026-05-19 | 文首：链至 [docs/README.md](../README.md)（文档分层与 Python/TS 仓库形态）。 |

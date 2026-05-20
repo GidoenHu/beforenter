@@ -54,6 +54,7 @@
 - **厚**：维度文案、反例、输出 JSON schema、保守档位、**可版本化与回滚**的提示与流程（与「把大模型设可靠」一体两面）。  
 - **薄**：对试用中**已反复出现**的误报类，做**极小、高置信、可解释** 的规则或后处理（可先「标记」再「默认排除」），并与配置版本号绑定。  
 - **反馈闭环**：用户「不脱敏」操作产生的本地记录，用于迭代提示词与薄规则（默认**元数据与最小必要片段**，全文落盘须单独开关与风险提示——见试用反馈文档 §4.3）。
+- **Prompt 外置与配置分层**：长提示默认放在 **`prompts/default.yaml`**，主配置仅 `llm.prompts_file` 引用；与 `api_key` 等保密项分离；**不把控制流逻辑搬进 YAML**——详见 [202605191200-configuration-and-prompt-assets.md](./202605191200-configuration-and-prompt-assets.md)。
 
 ---
 
@@ -109,8 +110,8 @@
 
 ### 7.6 实现状态（代码骨架）
 
-- **路径 A（独立 LLM 调用）**已接入：`core/llm.py` 中 `LLMClient.refine_layer1_entity_types`；**与 Layer2 并行**：当 `use_llm` 且配置同时开启类型校正与 Layer2 时，`/api/analyze` 在 `ThreadPoolExecutor` 内并发执行 `refine_layer1_entity_types` 与 `detect_semantic_sensitivity`，再合并结果（语义与合并顺序与原先串行「先 refine 再 semantic」一致；墙钟近似 `max(两路)`，见响应 `timings_ms.llm_parallel_wall_ms`）。
-- **JSON 合并契约**（无 HTTP、便于离线回归）：`core/layer1_type_refine.py` 中 `apply_layer1_type_refine_rows`；黄金集见 `tests/fixtures/layer1_type_refinement/*.json`，本地执行 `python scripts/regress_layer1_type_refinement.py`。
+- **路径 A（独立 LLM 调用）**已接入：`core/llm/client.py` 中 `LLMClient.refine_layer1_entity_types`；**与 Layer2 并行**：当 `use_llm` 且配置同时开启类型校正与 Layer2 时，`/api/analyze` 在 `ThreadPoolExecutor` 内并发执行 `refine_layer1_entity_types` 与 `detect_semantic_sensitivity`，再合并结果（语义与合并顺序与原先串行「先 refine 再 semantic」一致；墙钟近似 `max(两路)`，见响应 `timings_ms.llm_parallel_wall_ms`）。
+- **JSON 合并契约**（无 HTTP、便于离线回归）：`core/detection/layer1_type_refine.py` 中 `apply_layer1_type_refine_rows`；黄金集见 `tests/fixtures/layer1_type_refinement/*.json`，本地执行 `python scripts/regress_layer1_type_refinement.py`。
 - **实体类型定义**：`core/types.py` 中 `DetectedEntity`（供 `detector` / `llm` / `redactor` / 路由共用，避免轻量脚本依赖 Presidio）。
 - **`AnalyzeResponse.timings_ms`**：`layer1_ms`、`llm_refine_ms`、`llm_semantic_ms`、二者并行时的 `llm_parallel_wall_ms`、`analyze_total_ms`（本地可观测，**不上传**）。
 - **`layers_used`**：仍可能包含 `rule_ner`、`llm_layer1_types`、`llm_semantic`；任一路 LLM 失败时不追加对应层名（与原先静默降级一致）。
@@ -132,7 +133,10 @@
 |------|------|
 | [202605161002-trial-feedback-and-learning-loop.md](./202605161002-trial-feedback-and-learning-loop.md) | 试用痛点、审计模型草案、隐私边界 |
 | [202605161001-core-optimization-directions.md](./202605161001-core-optimization-directions.md) | 能力 vs 易用双支柱、Skills 与策略关系 |
-| [202605161000-mvp-technical-design.md](./202605161000-mvp-technical-design.md) | MVP 实现与 API 现状 |
+| [202605191200-configuration-and-prompt-assets.md](./202605191200-configuration-and-prompt-assets.md) | 配置分层、prompt 独立文件、逻辑边界与更新计划 |
+| [202605161000-mvp-technical-design.md](./202605161000-mvp-technical-design.md) | MVP-A：本地 Web 与 API |
+| [202605191400-browser-extension-enter-before-mvp.md](./202605191400-browser-extension-enter-before-mvp.md) | MVP-B：浏览器扩展、Enter 前整理（与 Web 平级） |
+| [docs/README.md](../README.md) | 文档 L0–L3 分层、仓库形态（Python `core/` vs TS 扩展）索引 |
 
 ---
 
@@ -143,4 +147,6 @@
 | 2026-05-16 | 初版：沉淀多轮讨论——Layer2 优先级与定义权、Layer1 必留、策略广义定界、无云端共识、阶段四节奏、开发跟进清单。 |
 | 2026-05-16 | 新增 **§7**：Layer1 类型标签的语义校正方案（拒硬编码补丁、A/B/C 路径、延迟与评测）；§6 增补对应开发项；§3 增补与 §7 编排衔接。 |
 | 2026-05-16 | **§7.6**：记录路径 A 代码骨架（`refine_layer1_entity_types` + analyze 编排 + `layer1_type_refinement_enabled`）。 |
-| 2026-05-17 | **§7.6**：类型校正与 Layer2 **并行**、`timings_ms`、黄金集 + `scripts/regress_layer1_type_refinement.py`、`core/layer1_type_refine.py` / `core/types.py`；**§7.7** 路径 B 可行性草案；配置占位 `layer1_type_refinement_combined_in_layer2`。 |
+| 2026-05-19 | **§7.6**：JSON 合并见 `core/detection/layer1_type_refine.py`；`core/detection/`、`core/llm/` 分包；调用方显式子模块导入（无 `core.detector` 等 shim）。 |
+| 2026-05-19 | 相关文档：MVP-B 浏览器扩展 [202605191400-browser-extension-enter-before-mvp.md](./202605191400-browser-extension-enter-before-mvp.md)；`interfaces/browser_extension/` 占位。 |
+| 2026-05-19 | 相关文档：新增 [docs/README.md](README.md)（文档 L0–L3 与仓库形态层索引）。 |

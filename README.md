@@ -44,10 +44,11 @@ cp config.example.yaml config.yaml
 ## 项目结构
 
 ```
-core/           核心引擎（检测、脱敏、LLM 调用、配置）
+core/           核心引擎（检测、脱敏、LLM、配置）— MVP-A / MVP-B 共用
 interfaces/     各形态入口
-  web/          本地 Web UI（MVP）
-docs/           构思与设计文档（索引起点：`docs/ideas/202605161003-ideas-INDEX.md`；正文命名约定 `YYYYMMDDHHmm-slug.md`）
+  web/          MVP-A：本地 Web UI
+  browser_extension/   MVP-B：浏览器扩展（见 docs/designs/202605191400-browser-extension-enter-before-mvp.md）
+docs/           设计文档 + **分层索引** [`docs/README.md`](docs/README.md)；构思见 `docs/ideas/…`
 config.example.yaml   配置模板（提交）
 config.yaml           本地覆盖（不提交，见 .gitignore）
 ```
@@ -59,4 +60,4 @@ config.yaml           本地覆盖（不提交，见 .gitignore）
 
 ## 状态
 
-MVP 阶段，验证核心交互与双层检测逻辑。
+MVP 阶段：MVP-A 验证本地 Web 核心交互与双层检测；MVP-B（浏览器扩展、Enter 前整理）见设计文档 `docs/designs/202605191400-browser-extension-enter-before-mvp.md`。
