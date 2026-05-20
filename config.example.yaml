@@ -11,6 +11,8 @@ llm:
   model: "qwen2.5:7b"
   api_key: ""
   timeout: 30
+  # LLM 提示词（相对仓库根目录）；可与含密钥的 config.yaml 分离以便单独版本化
+  prompts_file: prompts/default.yaml
 
 detection:
   layer1_enabled: true

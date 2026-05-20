@@ -10,18 +10,18 @@ from pydantic import BaseModel, Field
 from fastapi import APIRouter
 
 from core.config import load_config
-from core.detector import detect
+from core.detection.detector import detect
 from core.types import DetectedEntity
 from core.redactor import redact, restore
 from core.mapper import MappingStore
-from core.llm import LLMClient
+from core.llm.client import LLMClient
 
 router = APIRouter()
 
 config = load_config()
 store = MappingStore(storage_dir=config.redaction.resolved_mappings_dir())
 llm_client = (
-    LLMClient(config.llm)
+    LLMClient(config.llm, config.llm_prompts)
     if (
         config.detection.layer2_enabled
         or config.detection.layer1_type_refinement_enabled

@@ -5,7 +5,7 @@ Sensitive entity detection, wrapping Presidio Analyzer.
 from presidio_analyzer import AnalyzerEngine, RecognizerRegistry
 from presidio_analyzer.nlp_engine import NlpEngineProvider
 
-from .types import DetectedEntity
+from ..types import DetectedEntity
 
 _engine_cache: dict[str, AnalyzerEngine] = {}
 

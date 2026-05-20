@@ -17,6 +17,11 @@ from pathlib import Path
 
 import yaml
 
+from .llm.prompt_loader import LLMPrompts, load_llm_prompts
+
+# Repository root (for resolving llm.prompts_file relative paths)
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
 
 @dataclass
 class LLMConfig:
@@ -24,6 +29,8 @@ class LLMConfig:
     model: str = "qwen2.5:7b"
     api_key: str = ""
     timeout: int = 30
+    # LLM 提示词 YAML（相对仓库根目录，见 prompts/default.yaml）
+    prompts_file: str = "prompts/default.yaml"
 
 
 _DEFAULT_SENSITIVITY_DIMENSIONS: list[str] = [
@@ -78,6 +85,10 @@ class AppConfig:
     detection: DetectionConfig = field(default_factory=DetectionConfig)
     optimization: OptimizationConfig = field(default_factory=OptimizationConfig)
     redaction: RedactionConfig = field(default_factory=RedactionConfig)
+    llm_prompts: LLMPrompts = field(init=False)
+
+    def __post_init__(self) -> None:
+        self.llm_prompts = load_llm_prompts(REPO_ROOT, self.llm.prompts_file)
 
 
 def resolve_config_path(explicit: Path | None = None) -> Path | None:
@@ -103,6 +114,12 @@ def resolve_config_path(explicit: Path | None = None) -> Path | None:
     return None
 
 
+def _resolved_prompts_file(llm_raw: dict) -> str:
+    p = llm_raw.get("prompts_file")
+    s = str(p).strip() if p is not None else ""
+    return s or "prompts/default.yaml"
+
+
 def load_config(config_path: Path | None = None) -> AppConfig:
     """Load configuration from YAML file."""
     path = resolve_config_path(explicit=config_path)
@@ -121,13 +138,17 @@ def load_config(config_path: Path | None = None) -> AppConfig:
     if not dims:
         dims = list(_DEFAULT_SENSITIVITY_DIMENSIONS)
 
+    prompts_file = _resolved_prompts_file(llm_raw)
+    llm_cfg = LLMConfig(
+        base_url=llm_raw.get("base_url", "http://localhost:11434/v1"),
+        model=llm_raw.get("model", "qwen2.5:7b"),
+        api_key=llm_raw.get("api_key", ""),
+        timeout=llm_raw.get("timeout", 30),
+        prompts_file=prompts_file,
+    )
+
     return AppConfig(
-        llm=LLMConfig(
-            base_url=llm_raw.get("base_url", "http://localhost:11434/v1"),
-            model=llm_raw.get("model", "qwen2.5:7b"),
-            api_key=llm_raw.get("api_key", ""),
-            timeout=llm_raw.get("timeout", 30),
-        ),
+        llm=llm_cfg,
         detection=DetectionConfig(
             layer1_enabled=detection_raw.get("layer1_enabled", True),
             score_threshold=detection_raw.get("score_threshold", 0.4),

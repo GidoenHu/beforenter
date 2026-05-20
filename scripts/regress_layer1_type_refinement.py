@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from core.layer1_type_refine import apply_layer1_type_refine_rows
+from core.detection.layer1_type_refine import apply_layer1_type_refine_rows
 from core.types import DetectedEntity
 
 FIXTURE_DIR = ROOT / "tests" / "fixtures" / "layer1_type_refinement"

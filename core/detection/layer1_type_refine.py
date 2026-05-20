@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import re
 
-from .types import DetectedEntity
+from ..types import DetectedEntity
 
 _TYPE_TOKEN_RE = re.compile(r"^[A-Z][A-Z0-9_]{0,63}$")
 
