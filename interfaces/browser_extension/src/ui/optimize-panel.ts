@@ -1,7 +1,9 @@
 import {
   DEFAULT_OPTIMIZE_MODES,
+  OPTIMIZE_MODE_OPTIONS,
   PANEL_DEFAULT_POSITION,
   STORAGE_KEYS,
+  normalizeOptimizeModes,
 } from "../config/extension-config";
 import type { BeforenterOptimizeMessage, BeforenterOptimizeResponse } from "../messages";
 
@@ -80,12 +82,43 @@ async function savePanelPosition(left: number, top: number): Promise<void> {
   }
 }
 
+async function loadSavedOptimizeModes(): Promise<string[]> {
+  try {
+    const items = await chrome.storage.local.get(STORAGE_KEYS.optimizeModes);
+    const raw = items[STORAGE_KEYS.optimizeModes] as unknown;
+    if (Array.isArray(raw) && raw.every((x) => typeof x === "string")) {
+      return normalizeOptimizeModes(raw as string[]);
+    }
+  } catch {
+    /* ignore */
+  }
+  return normalizeOptimizeModes([...DEFAULT_OPTIMIZE_MODES]);
+}
+
+async function saveOptimizeModes(modes: string[]): Promise<void> {
+  try {
+    await chrome.storage.local.set({
+      [STORAGE_KEYS.optimizeModes]: modes,
+    });
+  } catch {
+    /* ignore */
+  }
+}
+
 export function openOptimizePanel(composer: HTMLElement): void {
   void openOptimizePanelAsync(composer);
 }
 
 async function openOptimizePanelAsync(composer: HTMLElement): Promise<void> {
   removePanel();
+
+  const textSnapshot = readComposerPlainText(composer);
+  if (!textSnapshot.trim()) {
+    return;
+  }
+
+  const initialModes = await loadSavedOptimizeModes();
+  const initialSet = new Set(initialModes);
 
   const pos = await loadSavedPanelPosition();
 
@@ -135,6 +168,30 @@ async function openOptimizePanelAsync(composer: HTMLElement): Promise<void> {
     }
     h2:active { cursor: grabbing; }
     .muted { color: #a8a29e; font-size: 12px; }
+    .modes-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .chip {
+      font: inherit;
+      cursor: pointer;
+      border-radius: 999px;
+      padding: 6px 12px;
+      border: 1px solid rgba(255,255,255,.15);
+      background: rgba(68, 64, 60, 0.45);
+      color: #e7e5e4;
+    }
+    .chip[aria-pressed="true"] {
+      border-color: rgba(45, 212, 191, 0.65);
+      background: rgba(15, 118, 110, 0.45);
+      color: #ecfdf5;
+    }
+    .remember {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #a8a29e;
+      user-select: none;
+    }
+    .remember input { cursor: pointer; }
     .box {
       background: rgba(41, 37, 36, 0.55);
       border-radius: 8px;
@@ -144,9 +201,10 @@ async function openOptimizePanelAsync(composer: HTMLElement): Promise<void> {
       overflow: auto;
       max-height: 28vh;
       border: 1px solid rgba(255,255,255,.06);
+      min-height: 2.5em;
     }
     .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-    button {
+    button.action {
       font: inherit;
       cursor: pointer;
       border-radius: 8px;
@@ -164,18 +222,51 @@ async function openOptimizePanelAsync(composer: HTMLElement): Promise<void> {
   wrap.className = "wrap";
   wrap.innerHTML = `
     <h2 class="drag-handle">Beforenter · 整理</h2>
-    <div class="muted">调用本机 <code>/api/optimize</code>（需已启动 uvicorn）。</div>
-    <div class="muted" id="st">准备中…</div>
+    <div class="muted">调用本机 <code>/api/optimize</code>（需已启动 uvicorn）。打开后<strong>不会</strong>自动请求；请选择模式后点「开始整理」。</div>
+    <div class="muted" style="margin-bottom:2px">整理模式</div>
+    <div class="modes-row" id="modes-row"></div>
+    <label class="remember"><input type="checkbox" id="remember" />记住本次所选模式（写入本机扩展存储）</label>
+    <div class="muted" id="st">就绪。</div>
     <div>
-      <div class="muted" style="margin-bottom:4px">整理后</div>
-      <div class="box" id="out"></div>
+      <div class="muted" style="margin-bottom:4px">整理后预览</div>
+      <div class="box" id="out">（尚未请求）</div>
     </div>
     <div class="row">
-      <button type="button" id="close">关闭</button>
-      <button type="button" class="primary" id="apply" disabled>替换到输入框</button>
+      <button type="button" class="action" id="close">关闭</button>
+      <button type="button" class="action primary" id="run">开始整理</button>
+      <button type="button" class="action" id="apply" disabled>替换到输入框</button>
     </div>
   `;
   root.append(style, wrap);
+
+  const modesRow = wrap.querySelector("#modes-row") as HTMLElement;
+  for (const opt of OPTIMIZE_MODE_OPTIONS) {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "chip";
+    chip.dataset.mode = opt.id;
+    chip.setAttribute("role", "checkbox");
+    const on = initialSet.has(opt.id);
+    chip.setAttribute("aria-pressed", on ? "true" : "false");
+    chip.textContent = opt.label;
+    chip.addEventListener("click", () => {
+      const pressed = chip.getAttribute("aria-pressed") === "true";
+      const next = !pressed;
+      if (!next) {
+        const anyOther = [...modesRow.querySelectorAll<HTMLElement>(".chip")].some(
+          (c) => c !== chip && c.getAttribute("aria-pressed") === "true"
+        );
+        if (!anyOther) return;
+      }
+      chip.setAttribute("aria-pressed", next ? "true" : "false");
+    });
+    modesRow.appendChild(chip);
+  }
+
+  const getSelectedModes = (): string[] =>
+    [...modesRow.querySelectorAll<HTMLElement>('.chip[aria-pressed="true"]')]
+      .map((c) => c.dataset.mode)
+      .filter((m): m is string => typeof m === "string" && m.length > 0);
 
   const dragHandle = wrap.querySelector("h2.drag-handle") as HTMLElement;
   let drag = false;
@@ -242,48 +333,71 @@ async function openOptimizePanelAsync(composer: HTMLElement): Promise<void> {
   const st = wrap.querySelector("#st") as HTMLElement;
   const out = wrap.querySelector("#out") as HTMLElement;
   const closeBtn = wrap.querySelector("#close") as HTMLButtonElement;
+  const runBtn = wrap.querySelector("#run") as HTMLButtonElement;
   const applyBtn = wrap.querySelector("#apply") as HTMLButtonElement;
+  const rememberEl = wrap.querySelector("#remember") as HTMLInputElement;
 
   const close = () => removePanel();
   closeBtn.addEventListener("click", close);
 
   applyBtn.addEventListener("click", () => {
-    const t = out.textContent ?? "";
-    if (t) writeComposerPlainText(composer, t);
+    if (applyBtn.disabled) return;
+    const t = (out.textContent ?? "").trim();
+    if (!t || t === "…") return;
+    writeComposerPlainText(composer, t);
     close();
   });
 
-  const source = readComposerPlainText(composer);
-  if (!source.trim()) {
-    st.textContent = "输入框为空。";
-    return;
-  }
+  const runOptimize = () => {
+    const modes = normalizeOptimizeModes(getSelectedModes());
+    if (modes.length === 0) {
+      st.textContent = "请至少选择一种模式。";
+      return;
+    }
 
-  st.textContent = "请求本机 API…";
-  const msg: BeforenterOptimizeMessage = {
-    type: "BEFORENTER_OPTIMIZE",
-    text: source,
-    modes: [...DEFAULT_OPTIMIZE_MODES],
-    context: "",
+    void (async () => {
+      if (rememberEl.checked) {
+        await saveOptimizeModes(modes);
+      }
+
+      st.textContent = "请求本机 API…";
+      out.textContent = "…";
+      runBtn.disabled = true;
+      applyBtn.disabled = true;
+
+      const msg: BeforenterOptimizeMessage = {
+        type: "BEFORENTER_OPTIMIZE",
+        text: textSnapshot,
+        modes,
+        context: "",
+      };
+
+      try {
+        const raw: unknown = await chrome.runtime.sendMessage(msg);
+        const res = raw as BeforenterOptimizeResponse;
+        if (!res || typeof res !== "object") {
+          st.textContent = "响应异常。";
+          out.textContent = "";
+          runBtn.disabled = false;
+          return;
+        }
+        if (!res.ok) {
+          st.textContent = `失败：${res.error}`;
+          out.textContent = "";
+          runBtn.disabled = false;
+          return;
+        }
+        st.textContent = "完成。可预览后替换；也可改模式再点「开始整理」。";
+        out.textContent = res.optimized;
+        applyBtn.disabled = false;
+        runBtn.disabled = false;
+      } catch (e: unknown) {
+        st.textContent = `失败：${e instanceof Error ? e.message : String(e)}`;
+        out.textContent = "";
+        runBtn.disabled = false;
+      }
+    })();
   };
 
-  void chrome.runtime
-    .sendMessage(msg)
-    .then((raw: unknown) => {
-      const res = raw as BeforenterOptimizeResponse;
-      if (!res || typeof res !== "object") {
-        st.textContent = "响应异常。";
-        return;
-      }
-      if (!res.ok) {
-        st.textContent = `失败：${res.error}`;
-        return;
-      }
-      st.textContent = "完成。可预览后替换。";
-      out.textContent = res.optimized;
-      applyBtn.disabled = false;
-    })
-    .catch((e: unknown) => {
-      st.textContent = `失败：${e instanceof Error ? e.message : String(e)}`;
-    });
+  runBtn.addEventListener("click", runOptimize);
 }

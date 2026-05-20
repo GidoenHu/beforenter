@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Beforenter (MVP)",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "description": "Enter 前整理：工具栏入口 + 可拖动磨砂浮层 + 本机 optimize。",
   "permissions": ["storage"],
   "host_permissions": [

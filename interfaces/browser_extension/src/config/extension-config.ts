@@ -8,10 +8,24 @@ export const DEFAULT_API_BASE = "http://127.0.0.1:8000";
 
 export const DEFAULT_OPTIMIZE_MODES = ["clarity", "concise"] as const;
 
+/** 与 `prompts/default.yaml` optimize_expression.mode_labels 的 key 对齐；扩展侧展示文案可独立缩短。 */
+export const OPTIMIZE_MODE_OPTIONS: readonly { id: string; label: string }[] = [
+  { id: "clarity", label: "清晰（clarity）" },
+  { id: "concise", label: "精简（concise）" },
+];
+
+export function normalizeOptimizeModes(selected: readonly string[]): string[] {
+  const allowed = new Set(OPTIMIZE_MODE_OPTIONS.map((o) => o.id));
+  const out = selected.filter((m) => allowed.has(m));
+  return out.length > 0 ? out : [...DEFAULT_OPTIMIZE_MODES];
+}
+
 /** chrome.storage.local 键名 */
 export const STORAGE_KEYS = {
   apiBaseUrl: "beforenter.apiBaseUrl",
   panelRect: "beforenter.optimizePanelRect",
+  /** 上次用于整理的 `modes`（字符串 id 列表） */
+  optimizeModes: "beforenter.optimizeModes",
 } as const;
 
 /** 无记忆时的浮层初始位置（像素，避免 right+left 混用） */

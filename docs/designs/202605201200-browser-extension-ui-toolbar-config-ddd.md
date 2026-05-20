@@ -69,7 +69,13 @@
 
 ### 4.2 与配置的衔接
 
-- 默认位置、默认 `modes` 来自 `extension-config.ts`；持久化位置使用 `STORAGE_KEYS.panelRect`。
+- 默认位置、默认 `modes`、可选模式列表来自 `extension-config.ts`；持久化位置使用 `STORAGE_KEYS.panelRect`，持久化上次勾选的模式使用 `STORAGE_KEYS.optimizeModes`（仅在用户勾选「记住」并发起整理时写入）。
+
+### 4.3 整理请求：两阶段（方案 A）
+
+1. **idle**：打开浮层**不**调用 `/api/optimize`；用户通过 chip 选择 `modes`（与 `prompts/default.yaml` 的 `mode_labels` key 对齐）。  
+2. **run**：用户点击「开始整理」→ 可选「记住本次所选模式」→ `content` 经 `sendMessage` 交由 `background` `fetch`；结果区预览后再「替换到输入框」。  
+3. **again**：成功后可改 chip 再点「开始整理」覆盖预览。
 
 ---
 
@@ -88,6 +94,7 @@
 | `extension-config.ts` 单一真源 | 已实现（与代码同步） |
 | 工具栏挂载 + 回退锚定 | 已实现 |
 | 浮层拖动 + storage 记忆 + 磨砂样式 | 已实现 |
+| 整理两阶段（chip +「开始整理」+ 可选记住） | 已实现；**手测通过**（本地 Chrome + ChatGPT） |
 | `manifest` `storage` 权限 | 已实现 |
 
 ---
@@ -97,3 +104,4 @@
 | 日期 | 变更 |
 |------|------|
 | 2026-05-20 | 初版：DDD 边界、配置聚合、工具栏/浮层行为、agent 协作顺序。 |
+| 2026-05-21 | §4：整理方案 A（idle → run）；`optimizeModes` storage；`OPTIMIZE_MODE_OPTIONS`；手测登记。 |
