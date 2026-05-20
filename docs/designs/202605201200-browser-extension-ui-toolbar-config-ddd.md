@@ -2,7 +2,7 @@
 
 > **日期**：2026-05-20  
 > **目的**：把「配置放哪」「入口按钮与原生控件并列」「整理浮层可拖动与记忆」写成**可协作的领域模型**，便于人与 agent 先对齐再改代码。  
-> **关联**：[202605191400-browser-extension-enter-before-mvp.md](./202605191400-browser-extension-enter-before-mvp.md)、[202605191200-configuration-and-prompt-assets.md](./202605191200-configuration-and-prompt-assets.md)
+> **关联**：[202605191400-browser-extension-enter-before-mvp.md](./202605191400-browser-extension-enter-before-mvp.md)、[202605191200-configuration-and-prompt-assets.md](./202605191200-configuration-and-prompt-assets.md)、[202605211800-browser-extension-remote-llm-byok-and-cloud.md](./202605211800-browser-extension-remote-llm-byok-and-cloud.md)（BYOK/云代理时密钥与 Provider 边界）
 
 ---
 
@@ -83,7 +83,7 @@
 
 1. **先读本文件 + `202605191400`**，再改 `adapters` / `ui` / `config`。  
 2. **改 DOM 策略**时同步更新 §3 与 README「已知限制」。  
-3. **不**在扩展内引入 `config.yaml` 或 API Key；本机地址默认值只放在 `extension-config.ts` + `background` 的 storage 回退链上。
+3. **不**在扩展内引入 `config.yaml`；**本机路径**下本机地址默认值放在 `extension-config.ts` + `background` 的 storage 回退链。**BYOK 与用户密钥**仅允许出现在 `background` + storage，见 [202605211800](./202605211800-browser-extension-remote-llm-byok-and-cloud.md)。
 
 ---
 
@@ -96,6 +96,8 @@
 | 浮层拖动 + storage 记忆 + 磨砂样式 | 已实现 |
 | 整理两阶段（chip +「开始整理」+ 可选记住） | 已实现；**手测通过**（本地 Chrome + ChatGPT） |
 | `manifest` `storage` 权限 | 已实现 |
+| **选项页**、`activeProfile`（`local` / `byok` 互斥）、BYOK 仅 background 请求 | 已实现（见 [211800](./202605211800-browser-extension-remote-llm-byok-and-cloud.md) 阶段 1～2） |
+| **P4 通用长文本**：回退浮标逻辑复用 `fallback-anchor-marker` | 已实现；预置域名静态注入 + 可选 `<all_urls>`（`excludeMatches` 防双注）；**扩展热重载后须刷新页面**，否则控制台可出现 `Extension context invalidated`（无害，刷新即消） |
 
 ---
 
@@ -104,4 +106,5 @@
 | 日期 | 变更 |
 |------|------|
 | 2026-05-20 | 初版：DDD 边界、配置聚合、工具栏/浮层行为、agent 协作顺序。 |
-| 2026-05-21 | §4：整理方案 A（idle → run）；`optimizeModes` storage；`OPTIMIZE_MODE_OPTIONS`；手测登记。 |
+| 2026-05-21 | §4：整理方案 A（idle → run）；`optimizeModes`、`OPTIMIZE_MODE_OPTIONS`；手测登记。关联 [202605211800](./202605211800-browser-extension-remote-llm-byok-and-cloud.md)；修正 agent 实践第 3 条（BYOK 密钥仅 background）。 |
+| 2026-05-21 | §6：P4 与预置站点、`excludeMatches`、热重载说明对齐实现。 |

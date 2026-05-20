@@ -112,7 +112,7 @@ beforenter/
 | `interfaces/browser_extension/` 目录与 README | 已有 |
 | 站点 Adapter 与 MV3 骨架 | **工具栏并列 B** + 回退浮标；**P1**：磨砂可拖浮层、`storage` 记忆、**两阶段整理**（chip +「开始整理」+ 可选记住）+ `/api/optimize`（L1）；**手测通过**（本地 Chrome + ChatGPT） |
 | 与 `core` 的 L0/L1 桥接方案定稿 | L1：HTTP 调本机 FastAPI；引擎配置仍在 `config.yaml`（见 [202605201200](./202605201200-browser-extension-ui-toolbar-config-ddd.md)） |
-| **P4 通用长文本宿主** | **计划中**（见 §4.1、§5 **P4**；实现见 [202605211800](./202605211800-browser-extension-remote-llm-byok-and-cloud.md) 第 12 章阶段 6） |
+| **P4 通用长文本宿主** | **已实现**：预置静态注入（翻译 / Gemini / DeepSeek）+ 可选 `<all_urls>` + 黑名单；启发式（含 open shadow、`name=search` 的 textarea 不误杀）；**仅回退浮标**；选项页、`activeProfile` 本机/BYOK、热重载后需刷新页面（见 README / 211800） |
 
 ---
 
@@ -135,3 +135,4 @@ beforenter/
 | 2026-05-19 | 初版：MVP-B 定位、与 MVP-A 关系、技术路线、合规与里程碑。 |
 | 2026-05-19 | §0、§3、目录树：明确 `core/` 为 Python/MVP-A 主干；扩展为 TS；共享以契约/资源/本机 API 为主；指向 `docs/README.md` 仓库分层。 |
 | 2026-05-22 | §4.1 / §5 / §6：增加 **P4 通用长文本宿主**（启发式、次目标）；与逐站 Adapter 并存。 |
+| 2026-05-21 | §6：**P4** 与预置站点、BYOK/选项、`Extension context invalidated` 说明与手测收敛。 |

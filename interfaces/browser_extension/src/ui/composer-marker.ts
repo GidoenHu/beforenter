@@ -2,10 +2,10 @@ import {
   findToolbarInsertAnchor,
   type ComposerMountContext,
 } from "../adapters/chatgpt-dom";
+import { mountComposerAnchoredFloatingMarker } from "./fallback-anchor-marker";
 
 const HOST_ID = "beforenter-composer-marker-host";
 const SIZE = 28;
-const PAD = 10;
 
 function mountShadow(host: HTMLElement): ShadowRoot {
   if (host.shadowRoot) return host.shadowRoot;
@@ -101,61 +101,10 @@ function mountInToolbar(
   };
 }
 
-/** 无法解析工具栏时的回退：相对 composer 视口右下角。 */
-function mountComposerFallback(composer: HTMLElement, onActivate: () => void): () => void {
-  const host = document.createElement("div");
-  host.id = HOST_ID;
-  host.setAttribute("data-beforenter", "marker-fallback");
-  Object.assign(host.style, {
-    position: "fixed",
-    zIndex: "2147483646",
-    width: `${SIZE}px`,
-    height: `${SIZE}px`,
-    pointerEvents: "auto",
-    margin: "0",
-    padding: "0",
-    border: "none",
-    background: "transparent",
-  } as CSSStyleDeclaration);
-  document.documentElement.appendChild(host);
-
-  const shadow = mountShadow(host);
-  bindActivate(shadow, onActivate);
-
-  const position = () => {
-    const r = composer.getBoundingClientRect();
-    let left = r.right - SIZE - PAD;
-    let top = r.bottom - SIZE - PAD;
-    left = Math.max(PAD, Math.min(left, window.innerWidth - SIZE - PAD));
-    top = Math.max(PAD, Math.min(top, window.innerHeight - SIZE - PAD));
-    host.style.left = `${left}px`;
-    host.style.top = `${top}px`;
-  };
-  position();
-
-  let raf = 0;
-  const schedule = () => {
-    cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(position);
-  };
-  window.addEventListener("resize", schedule);
-  document.addEventListener("scroll", schedule, true);
-  const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(schedule) : null;
-  ro?.observe(composer);
-
-  return () => {
-    window.removeEventListener("resize", schedule);
-    document.removeEventListener("scroll", schedule, true);
-    ro?.disconnect();
-    cancelAnimationFrame(raf);
-    host.remove();
-  };
-}
-
 export function mountComposerAction(
   ctx: ComposerMountContext,
   onActivate: () => void
 ): () => void {
   if (ctx.kind === "toolbar") return mountInToolbar(ctx, onActivate);
-  return mountComposerFallback(ctx.composer, onActivate);
+  return mountComposerAnchoredFloatingMarker(ctx.composer, onActivate);
 }

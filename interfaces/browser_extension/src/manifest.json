@@ -1,13 +1,23 @@
 {
   "manifest_version": 3,
   "name": "Beforenter (MVP)",
-  "version": "0.0.4",
-  "description": "Enter 前整理：工具栏入口 + 可拖动磨砂浮层 + 本机 optimize。",
-  "permissions": ["storage"],
+  "version": "0.0.7",
+  "description": "Enter 前整理：ChatGPT 工具栏、可选通用长文本宿主、本机或 BYOK 整理。",
+  "permissions": ["storage", "scripting"],
+  "optional_host_permissions": ["<all_urls>"],
   "host_permissions": [
     "https://chatgpt.com/*",
     "https://*.chatgpt.com/*",
     "https://chat.openai.com/*",
+    "https://gemini.google.com/*",
+    "https://chat.deepseek.com/*",
+    "https://translate.google.com/*",
+    "https://translate.google.cn/*",
+    "https://translate.google.co.jp/*",
+    "https://translate.google.co.kr/*",
+    "https://translate.google.de/*",
+    "https://translate.google.fr/*",
+    "https://translate.google.com.hk/*",
     "http://127.0.0.1/*",
     "http://localhost/*"
   ],
@@ -15,7 +25,11 @@
     "service_worker": "background.js"
   },
   "action": {
-    "default_title": "Beforenter"
+    "default_title": "Beforenter — 点击打开选项页"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
   },
   "content_scripts": [
     {
@@ -26,6 +40,26 @@
       ],
       "js": ["chatgpt.js"],
       "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://translate.google.com/*",
+        "https://translate.google.cn/*",
+        "https://translate.google.co.jp/*",
+        "https://translate.google.co.kr/*",
+        "https://translate.google.de/*",
+        "https://translate.google.fr/*",
+        "https://translate.google.com.hk/*"
+      ],
+      "js": ["generic-longtext.js"],
+      "run_at": "document_idle",
+      "all_frames": true
+    },
+    {
+      "matches": ["https://gemini.google.com/*", "https://chat.deepseek.com/*"],
+      "js": ["generic-longtext.js"],
+      "run_at": "document_idle",
+      "all_frames": false
     }
   ]
 }

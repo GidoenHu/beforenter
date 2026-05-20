@@ -295,11 +295,13 @@ interface LlmProvider {
 
 - 实现 `activeProfile` 与表单；迁移现有 `apiBaseUrl` 键到 `beforenter.localApiBaseUrl`（保持向后兼容读取旧键一次）。  
 - **验收**：三路径切换后浮层请求目标与 DevTools Network 一致；未配置 BYOK 不发外网。
+- **实现状态（2026-05-20）**：`options.html` / `options.ts`；`beforenter.activeProfile`、`beforenter.localApiBaseUrl`；background 启动时 `migrateLegacyApiBaseUrlOnce`；浮层打开前 `BEFORENTER_GET_CONNECTION_INFO`（content **不**读 `apiKey`）。
 
 ### 阶段 2：BYOK + `OpenAiCompatibleProvider`
 
 - 内置 `presets.json`（或 TS 常量）与现有 `clarity`/`concise` 行为 **抽样对照** Python 输出（非字节一致，语义接近）。  
 - **验收**：仅 background 带 `Authorization`；content 无 key；错误映射可用。
+- **实现状态（2026-05-20）**：内置模板在 `src/presets/builtin-optimize-presets.ts`（与 `prompts/default.yaml` optimize 子集对齐）；`src/llm/openai-compatible-optimize.ts` 调 `POST …/chat/completions`；选项页保存时 `permissions.request` 申请 BYOK `origin/*`；错误映射见 `map-optimize-http-error.ts`。
 
 ### 阶段 3：用户自定义 `customModes`
 
@@ -324,6 +326,7 @@ interface LlmProvider {
   - **挂载**：仅使用 **composer 回退浮标**（`fixed` 贴输入区一角），**不**强求与站点原生工具栏并列。  
   - **权限**：`content_scripts` 的 `matches` 从「少数域名」演进到 **可选「所有 URL」+ 默认关闭** 或 **用户勾选域名列表**；须在选项页 **强提示** 权限范围与性能影响。  
 - **验收**：在 Google 翻译等 1～2 个未适配站点可稳定出现浮标；误报站点可通过黑名单关闭；无点击不产生网络请求。
+- **实现状态（2026-05-20）**：`generic-longtext` + `long-text-detector`；**预置**翻译 / Gemini / DeepSeek 在 `manifest` 静态注入，可选 **`<all_urls>`** 时 `registerContentScripts` + **`excludeMatches`** 与静态互斥；`sync` 串行防 Duplicate script id；ChatGPT 域名早退；黑名单 `beforenter.genericHostBlacklist`。**已知**：扩展「重新加载」后未刷新的标签页可能报 `Extension context invalidated`，刷新即可；`tick` 已 `.catch` 减少未处理 Promise 噪音。
 
 ---
 
@@ -401,3 +404,4 @@ interface LlmProvider {
 | 日期 | 变更 |
 |------|------|
 | 2026-05-22 | 第 12 章：新增 **阶段 6**（P4 通用长文本宿主，与 191400 里程碑对齐）。 |
+| 2026-05-20 | 阶段 6 实现状态段：预置 manifest、`excludeMatches`、串行 sync、热重载说明。 |

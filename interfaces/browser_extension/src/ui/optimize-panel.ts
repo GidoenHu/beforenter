@@ -5,7 +5,15 @@ import {
   STORAGE_KEYS,
   normalizeOptimizeModes,
 } from "../config/extension-config";
-import type { BeforenterOptimizeMessage, BeforenterOptimizeResponse } from "../messages";
+import {
+  isExtensionContextInvalidatedError,
+  isExtensionContextValid,
+} from "../extension-context";
+import type {
+  BeforenterConnectionInfoResponse,
+  BeforenterOptimizeMessage,
+  BeforenterOptimizeResponse,
+} from "../messages";
 
 const PANEL_ID = "beforenter-optimize-panel-host";
 
@@ -117,10 +125,33 @@ async function openOptimizePanelAsync(composer: HTMLElement): Promise<void> {
     return;
   }
 
+  if (!isExtensionContextValid()) {
+    return;
+  }
+
   const initialModes = await loadSavedOptimizeModes();
   const initialSet = new Set(initialModes);
 
-  const pos = await loadSavedPanelPosition();
+  let conn: BeforenterConnectionInfoResponse;
+  let pos: { left: number; top: number };
+  try {
+    const connRaw: unknown = await chrome.runtime.sendMessage({
+      type: "BEFORENTER_GET_CONNECTION_INFO",
+    });
+    conn = connRaw as BeforenterConnectionInfoResponse;
+    pos = await loadSavedPanelPosition();
+  } catch (e: unknown) {
+    if (isExtensionContextInvalidatedError(e) || !isExtensionContextValid()) {
+      return;
+    }
+    throw e;
+  }
+
+  const profile =
+    conn?.activeProfile === "byok" || conn?.activeProfile === "local"
+      ? conn.activeProfile
+      : "local";
+  const byokReady = conn?.activeProfile === "byok" ? conn.byokReady === true : true;
 
   const host = document.createElement("div");
   host.id = PANEL_ID;
@@ -222,7 +253,8 @@ async function openOptimizePanelAsync(composer: HTMLElement): Promise<void> {
   wrap.className = "wrap";
   wrap.innerHTML = `
     <h2 class="drag-handle">Beforenter · 整理</h2>
-    <div class="muted">调用本机 <code>/api/optimize</code>（需已启动 uvicorn）。打开后<strong>不会</strong>自动请求；请选择模式后点「开始整理」。</div>
+    <div class="muted" id="profile-hint"></div>
+    <div class="muted" id="route-desc"></div>
     <div class="muted" style="margin-bottom:2px">整理模式</div>
     <div class="modes-row" id="modes-row"></div>
     <label class="remember"><input type="checkbox" id="remember" />记住本次所选模式（写入本机扩展存储）</label>
@@ -238,6 +270,20 @@ async function openOptimizePanelAsync(composer: HTMLElement): Promise<void> {
     </div>
   `;
   root.append(style, wrap);
+
+  const profileHint = wrap.querySelector("#profile-hint") as HTMLElement;
+  const routeDesc = wrap.querySelector("#route-desc") as HTMLElement;
+  const idleNote = "打开后<strong>不会</strong>自动请求；请选择模式后点「开始整理」。";
+  if (profile === "byok") {
+    profileHint.innerHTML = `当前连接：<strong>BYOK</strong>（OpenAI 兼容 <code>/chat/completions</code>）。${idleNote}`;
+    routeDesc.innerHTML = byokReady
+      ? "仅在点击「开始整理」后由扩展后台携带密钥请求第三方；页面脚本不读取 API Key。"
+      : '<span style="color:#fbbf24">BYOK 未就绪：请打开扩展<strong>选项页</strong>填写 Base URL、Model 与 API Key，并授予该端点主机权限。</span>';
+  } else {
+    profileHint.innerHTML = `当前连接：<strong>本机</strong>（<code>/api/optimize</code>，需已启动 uvicorn）。${idleNote}`;
+    routeDesc.textContent =
+      "请求发往本机 API；LLM 与引擎密钥仍在 Python 进程的 config.yaml（扩展不持有）。";
+  }
 
   const modesRow = wrap.querySelector("#modes-row") as HTMLElement;
   for (const opt of OPTIMIZE_MODE_OPTIONS) {
@@ -337,6 +383,11 @@ async function openOptimizePanelAsync(composer: HTMLElement): Promise<void> {
   const applyBtn = wrap.querySelector("#apply") as HTMLButtonElement;
   const rememberEl = wrap.querySelector("#remember") as HTMLInputElement;
 
+  if (profile === "byok" && !byokReady) {
+    runBtn.disabled = true;
+    st.textContent = "BYOK 未就绪：无法整理。";
+  }
+
   const close = () => removePanel();
   closeBtn.addEventListener("click", close);
 
@@ -355,12 +406,17 @@ async function openOptimizePanelAsync(composer: HTMLElement): Promise<void> {
       return;
     }
 
+    if (profile === "byok" && !byokReady) {
+      st.textContent = "BYOK 未就绪：请先在选项页完成配置。";
+      return;
+    }
+
     void (async () => {
       if (rememberEl.checked) {
         await saveOptimizeModes(modes);
       }
 
-      st.textContent = "请求本机 API…";
+      st.textContent = profile === "byok" ? "请求 BYOK…" : "请求本机 API…";
       out.textContent = "…";
       runBtn.disabled = true;
       applyBtn.disabled = true;
@@ -392,7 +448,11 @@ async function openOptimizePanelAsync(composer: HTMLElement): Promise<void> {
         applyBtn.disabled = false;
         runBtn.disabled = false;
       } catch (e: unknown) {
-        st.textContent = `失败：${e instanceof Error ? e.message : String(e)}`;
+        if (isExtensionContextInvalidatedError(e) || !isExtensionContextValid()) {
+          st.textContent = "扩展已重载，本页脚本已失效：请刷新页面后再试。";
+        } else {
+          st.textContent = `失败：${e instanceof Error ? e.message : String(e)}`;
+        }
         out.textContent = "";
         runBtn.disabled = false;
       }

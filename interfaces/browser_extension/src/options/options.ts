@@ -1,0 +1,165 @@
+import {
+  DEFAULT_API_BASE,
+  STORAGE_KEYS,
+  type ActiveProfile,
+} from "../config/extension-config";
+import { syncGenericLongtextContentScript } from "../background/sync-generic-script";
+
+let pendingClearByokKey = false;
+
+function $(id: string): HTMLElement {
+  const el = document.getElementById(id);
+  if (!el) throw new Error(`missing #${id}`);
+  return el;
+}
+
+function setStatus(text: string, ok?: boolean): void {
+  const s = $("status");
+  s.textContent = text;
+  (s as HTMLElement).style.color =
+    ok === true ? "#0f766e" : ok === false ? "#b91c1c" : "inherit";
+}
+
+function parseBlacklistTextarea(raw: string): string[] {
+  return raw
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0);
+}
+
+async function load(): Promise<void> {
+  const items = await chrome.storage.local.get([
+    STORAGE_KEYS.activeProfile,
+    STORAGE_KEYS.localApiBaseUrl,
+    STORAGE_KEYS.apiBaseUrl,
+    STORAGE_KEYS.byokBaseUrl,
+    STORAGE_KEYS.byokModel,
+    STORAGE_KEYS.genericHostEnabled,
+    STORAGE_KEYS.genericHostBlacklist,
+  ]);
+
+  const profile = (items[STORAGE_KEYS.activeProfile] as ActiveProfile | undefined) || "local";
+  for (const r of Array.from(document.querySelectorAll<HTMLInputElement>('input[name="profile"]'))) {
+    r.checked = r.value === profile;
+  }
+
+  const localBase =
+    (typeof items[STORAGE_KEYS.localApiBaseUrl] === "string" &&
+      (items[STORAGE_KEYS.localApiBaseUrl] as string)) ||
+    (typeof items[STORAGE_KEYS.apiBaseUrl] === "string" && (items[STORAGE_KEYS.apiBaseUrl] as string)) ||
+    DEFAULT_API_BASE;
+  ( $("localBase") as HTMLInputElement).value = localBase;
+
+  ( $("byokBase") as HTMLInputElement).value =
+    typeof items[STORAGE_KEYS.byokBaseUrl] === "string"
+      ? (items[STORAGE_KEYS.byokBaseUrl] as string)
+      : "";
+  ( $("byokModel") as HTMLInputElement).value =
+    typeof items[STORAGE_KEYS.byokModel] === "string"
+      ? (items[STORAGE_KEYS.byokModel] as string)
+      : "";
+  ( $("byokKey") as HTMLInputElement).value = "";
+
+  ( $("genericOn") as HTMLInputElement).checked =
+    items[STORAGE_KEYS.genericHostEnabled] === true;
+
+  const bl = items[STORAGE_KEYS.genericHostBlacklist];
+  const lines = Array.isArray(bl) && bl.every((x) => typeof x === "string") ? (bl as string[]) : [];
+  ( $("blacklist") as HTMLTextAreaElement).value = lines.join("\n");
+}
+
+async function requestByokOriginIfNeeded(baseUrl: string): Promise<boolean> {
+  const trimmed = baseUrl.trim();
+  if (!trimmed) return true;
+  let u: URL;
+  try {
+    u = new URL(trimmed);
+  } catch {
+    setStatus("BYOK Base URL 无效。", false);
+    return false;
+  }
+  const originPat = `${u.origin}/*`;
+  const has = await chrome.permissions.contains({ origins: [originPat] });
+  if (has) return true;
+  return new Promise((resolve) => {
+    chrome.permissions.request({ origins: [originPat] }, (granted) => {
+      resolve(granted === true);
+    });
+  });
+}
+
+$("clearByokKey").addEventListener("click", () => {
+  pendingClearByokKey = true;
+  ( $("byokKey") as HTMLInputElement).value = "";
+  setStatus("已标记：下次点「保存」将清除已存储的 BYOK 密钥。", true);
+});
+
+$("save").addEventListener("click", () => {
+  void (async () => {
+    const profile = (
+      document.querySelector<HTMLInputElement>('input[name="profile"]:checked') || {
+        value: "local",
+      }
+    ).value as ActiveProfile;
+
+    const localBase = ( $("localBase") as HTMLInputElement).value.trim() || DEFAULT_API_BASE;
+    if (!/^https?:\/\//i.test(localBase)) {
+      setStatus("本机 API 根地址必须以 http:// 或 https:// 开头。", false);
+      return;
+    }
+
+    const byokBase = ( $("byokBase") as HTMLInputElement).value.trim().replace(/\/+$/, "");
+    const byokModel = ( $("byokModel") as HTMLInputElement).value.trim();
+    const byokKeyInput = ( $("byokKey") as HTMLInputElement).value;
+
+    let genericDenied = false;
+    let genericOn = ( $("genericOn") as HTMLInputElement).checked;
+    if (genericOn) {
+      const okAll = await new Promise<boolean>((resolve) => {
+        chrome.permissions.request({ origins: ["<all_urls>"] }, (g) => resolve(g === true));
+      });
+      if (!okAll) {
+        genericDenied = true;
+        genericOn = false;
+        ( $("genericOn") as HTMLInputElement).checked = false;
+      }
+    }
+
+    if (profile === "byok" && byokBase) {
+      const ok = await requestByokOriginIfNeeded(byokBase);
+      if (!ok) {
+        setStatus("已取消保存：需要 BYOK 端点的主机权限。", false);
+        return;
+      }
+    }
+
+    const payload: Record<string, unknown> = {
+      [STORAGE_KEYS.activeProfile]: profile === "byok" ? "byok" : "local",
+      [STORAGE_KEYS.localApiBaseUrl]: localBase.replace(/\/+$/, ""),
+      [STORAGE_KEYS.byokBaseUrl]: byokBase,
+      [STORAGE_KEYS.byokModel]: byokModel,
+      [STORAGE_KEYS.genericHostEnabled]: genericOn,
+      [STORAGE_KEYS.genericHostBlacklist]: parseBlacklistTextarea(
+        ( $("blacklist") as HTMLTextAreaElement).value
+      ),
+    };
+
+    if (pendingClearByokKey) {
+      payload[STORAGE_KEYS.byokApiKey] = "";
+      pendingClearByokKey = false;
+    } else if (byokKeyInput.trim().length > 0) {
+      payload[STORAGE_KEYS.byokApiKey] = byokKeyInput.trim();
+    }
+
+    await chrome.storage.local.set(payload);
+    await syncGenericLongtextContentScript();
+    await load();
+    if (genericDenied) {
+      setStatus("未授予「所有网站」主机权限：已关闭通用宿主；其余已保存。", false);
+    } else {
+      setStatus("已保存。", true);
+    }
+  })();
+});
+
+void load().catch((e) => setStatus(String(e), false));

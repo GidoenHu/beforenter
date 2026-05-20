@@ -12,6 +12,8 @@ const build = async () => {
     entryPoints: {
       background: join(root, "src/background.ts"),
       chatgpt: join(root, "src/content/chatgpt.ts"),
+      "generic-longtext": join(root, "src/content/generic-longtext.ts"),
+      options: join(root, "src/options/options.ts"),
     },
     bundle: true,
     outdir: dist,
@@ -22,6 +24,7 @@ const build = async () => {
     sourcemap: false,
   });
   copyFileSync(join(root, "src/manifest.json"), join(dist, "manifest.json"));
+  copyFileSync(join(root, "src/options/options.html"), join(dist, "options.html"));
   console.log("Built to", dist);
 };
 
@@ -32,6 +35,8 @@ if (watch) {
     entryPoints: {
       background: join(root, "src/background.ts"),
       chatgpt: join(root, "src/content/chatgpt.ts"),
+      "generic-longtext": join(root, "src/content/generic-longtext.ts"),
+      options: join(root, "src/options/options.ts"),
     },
     bundle: true,
     outdir: dist,
@@ -42,6 +47,7 @@ if (watch) {
   });
   await ctx.watch();
   copyFileSync(join(root, "src/manifest.json"), join(dist, "manifest.json"));
+  copyFileSync(join(root, "src/options/options.html"), join(dist, "options.html"));
   console.log("Watching… output", dist);
 } else {
   await build();

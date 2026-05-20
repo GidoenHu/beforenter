@@ -1,6 +1,6 @@
 /**
  * 扩展侧「非秘密」默认值与 storage 键（仓库真源）。
- * 引擎密钥与 LLM 细节仍在 Python `config.yaml`，扩展不读取。
+ * 引擎密钥与 LLM 细节（本机路径）仍在 Python `config.yaml`；BYOK 密钥仅存 storage、仅 background 读取并用于请求。
  * 设计说明：docs/designs/202605201200-browser-extension-ui-toolbar-config-ddd.md
  */
 
@@ -20,9 +20,22 @@ export function normalizeOptimizeModes(selected: readonly string[]): string[] {
   return out.length > 0 ? out : [...DEFAULT_OPTIMIZE_MODES];
 }
 
+/** 整理 LLM 路径：本机 / BYOK 互斥（官方云见 211800，后续再接）。 */
+export type ActiveProfile = "local" | "byok";
+
 /** chrome.storage.local 键名 */
 export const STORAGE_KEYS = {
+  /** @deprecated 迁移至 localApiBaseUrl；读取时仍向后兼容 */
   apiBaseUrl: "beforenter.apiBaseUrl",
+  localApiBaseUrl: "beforenter.localApiBaseUrl",
+  activeProfile: "beforenter.activeProfile",
+  byokBaseUrl: "beforenter.byok.baseUrl",
+  byokApiKey: "beforenter.byok.apiKey",
+  byokModel: "beforenter.byok.model",
+  /** 启用后动态注册 `<all_urls>` content script（默认关，需用户授予可选权限） */
+  genericHostEnabled: "beforenter.genericHostEnabled",
+  /** URL 子串黑名单（JSON string[]）；命中任一则不注入通用宿主 */
+  genericHostBlacklist: "beforenter.genericHostBlacklist",
   panelRect: "beforenter.optimizePanelRect",
   /** 上次用于整理的 `modes`（字符串 id 列表） */
   optimizeModes: "beforenter.optimizeModes",
