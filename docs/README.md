@@ -43,6 +43,7 @@
 |------|------|
 | [designs/202605161000-mvp-technical-design.md](designs/202605161000-mvp-technical-design.md) | **MVP-A**：本地 Web、API、依赖与开发计划 |
 | [designs/202605191400-browser-extension-enter-before-mvp.md](designs/202605191400-browser-extension-enter-before-mvp.md) | **MVP-B**：Chrome、Enter 前整理、与 A 平级 |
+| [designs/202605201200-browser-extension-ui-toolbar-config-ddd.md](designs/202605201200-browser-extension-ui-toolbar-config-ddd.md) | **MVP-B 补充**：扩展 UI/配置 DDD、工具栏与浮层交互 |
 
 ### L3 — 构思与探索（**非承诺路线图**）
 
@@ -71,4 +72,4 @@
 
 | 日期 | 变更 |
 |------|------|
-| 2026-05-19 | 初版：仓库形态层、文档 L0–L3 分类、维护约定。 |
+| 2026-05-20 | L2 增补：MVP-B 扩展 UI/配置 DDD 文档链接。 |

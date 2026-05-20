@@ -1,6 +1,11 @@
 # 浏览器扩展（MVP-B）
 
-与本地 Web（`interfaces/web/`）**平级**。规划真源：[202605191400-browser-extension-enter-before-mvp.md](../../docs/designs/202605191400-browser-extension-enter-before-mvp.md)。
+与本地 Web（`interfaces/web/`）**平级**。
+
+| 文档 | 说明 |
+|------|------|
+| [202605191400-browser-extension-enter-before-mvp.md](../../docs/designs/202605191400-browser-extension-enter-before-mvp.md) | MVP-B 总规划、里程碑、合规 |
+| [202605201200-browser-extension-ui-toolbar-config-ddd.md](../../docs/designs/202605201200-browser-extension-ui-toolbar-config-ddd.md) | **DDD**：限界上下文、配置边界、工具栏/浮层行为（agent 先读后改） |
 
 ## 构建与加载
 
@@ -10,25 +15,33 @@ npm install
 npm run build
 ```
 
-Chrome：**扩展程序 → 开发者模式 → 加载已解压的扩展程序** → 选 **`dist/`**。升级后若改了 `manifest.json`（如新增 `host_permissions`），需在扩展卡片上点 **重新加载**。
+Chrome：**扩展程序 → 开发者模式 → 加载已解压的扩展程序** → 选 **`dist/`**。若 `manifest.json` 变更（权限等），在扩展卡片上点 **重新加载**。
 
 ## 行为说明
 
 | 阶段 | 行为 |
 |------|------|
-| **P0** | 探测 ChatGPT 主输入区（`chatgpt.com` / `chat.openai.com`）。 |
-| **P0+** | 在输入框**视口内右下角**附近显示 **「B」** 小圆钮（Grammarly 式浮标），随滚动/缩放移动。 |
-| **P1** | 点击 **B** → 右侧浮层调用本机 **`http://127.0.0.1:8000/api/optimize`**（与根目录 README 的 uvicorn 端口一致）；可 **替换到输入框**。 |
+| **P0** | 探测 ChatGPT 主输入区。 |
+| **P0+** | **主路径**：在原生 **语音 / 发送** 同一 **flex 工具栏行**内插入 **「B」**（与原生控件并列）。**回退**：解析不到工具栏时，仍用相对输入框的 `fixed` 右下角浮标。 |
+| **P1** | 点击 **B** → **可拖动**磨砂浮层 → `background` 调本机 **`/api/optimize`** → 可 **替换到输入框**；浮层 **上次位置** 写入 `chrome.storage.local`。 |
 
-本机 API 须已启动，例如：
+本机须启动 API，例如：
 
 ```bash
 uvicorn interfaces.web.app:app --reload --port 8000
 ```
 
-FastAPI 已加 **CORS**（`allow_origins=["*"]`），便于扩展从 `chrome-extension://` 发起请求。改端口时同时改 `src/background.ts` 里的 `API_BASE`（后续可改为 `chrome.storage` 配置）。
+## 配置（仓库里放哪）
 
-## 说明
+| 类型 | 位置 | 说明 |
+|------|------|------|
+| **引擎**（LLM、检测、prompt 路径） | `config.example.yaml` / 本机 `config.yaml` | **仅 Python**；扩展不读。 |
+| **扩展默认值** | `src/config/extension-config.ts` | 默认 API 根、`DEFAULT_OPTIMIZE_MODES`、浮层默认坐标、`STORAGE_KEYS`。 |
+| **用户覆盖** | `chrome.storage.local` | 键名见 `STORAGE_KEYS`：如自定义 `apiBaseUrl`、记忆浮层 `panelRect`。可在扩展「选项页」后续做 UI；当前未做选项页时可在 DevTools → Application → Storage 手改调试。 |
 
-- **DOM 选择器**会随 ChatGPT 改版失效，见 `src/adapters/chatgpt-dom.ts`。
-- **替换输入框**依赖 `execCommand('insertText')` / `textarea` 赋值；若某版 ProseMirror 不兼容，再在 adapter 里专项处理。
+默认 API 根为 **`http://127.0.0.1:8000`**（与根目录 README 端口一致）。改端口：优先在 storage 写 `beforenter.apiBaseUrl`；或改 `extension-config.ts` 后重新 build。
+
+## 其它
+
+- **DOM** 会随 ChatGPT 改版失效，见 `src/adapters/chatgpt-dom.ts`。
+- **替换输入框** 使用 `insertText` / `textarea.value`；ProseMirror 若不兼容再专项适配。

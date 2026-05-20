@@ -108,8 +108,8 @@ beforenter/
 | 项 | 状态 |
 |----|------|
 | `interfaces/browser_extension/` 目录与 README | 已有 |
-| 站点 Adapter 与 MV3 骨架 | **P0+**：输入区右下角浮标；**P1**：侧栏调本机 `/api/optimize` + 一键替换 |
-| 与 `core` 的 L0/L1 桥接方案定稿 | 本稿 §4.2（代码未接） |
+| 站点 Adapter 与 MV3 骨架 | **工具栏并列 B** + 回退浮标；**P1**：磨砂可拖浮层、`storage` 记忆、`/api/optimize`（L1 轻量已接） |
+| 与 `core` 的 L0/L1 桥接方案定稿 | L1：HTTP 调本机 FastAPI；引擎配置仍在 `config.yaml`（见 [202605201200](./202605201200-browser-extension-ui-toolbar-config-ddd.md)） |
 
 ---
 
@@ -120,7 +120,7 @@ beforenter/
 | [202605161000-mvp-technical-design.md](./202605161000-mvp-technical-design.md) | MVP-A 本地 Web |
 | [202605161007-northstar-layering-and-local-policy.md](./202605161007-northstar-layering-and-local-policy.md) | 隐私与 Layer 定义权 |
 | [202605191200-configuration-and-prompt-assets.md](./202605191200-configuration-and-prompt-assets.md) | Prompt 与配置分层 |
-| [202605161001-core-optimization-directions.md](./202605161001-core-optimization-directions.md) | 能力 vs 易用、支柱 B |
+| [202605201200-browser-extension-ui-toolbar-config-ddd.md](./202605201200-browser-extension-ui-toolbar-config-ddd.md) | 扩展 UI/配置 DDD、工具栏挂载、浮层交互与 storage |
 
 ---
 
@@ -130,4 +130,4 @@ beforenter/
 |------|------|
 | 2026-05-19 | 初版：MVP-B 定位、与 MVP-A 关系、技术路线、合规与里程碑。 |
 | 2026-05-19 | §0、§3、目录树：明确 `core/` 为 Python/MVP-A 主干；扩展为 TS；共享以契约/资源/本机 API 为主；指向 `docs/README.md` 仓库分层。 |
-| 2026-05-20 | P0 探针 + §6；P0+ 输入区浮标；P1 调本机 `/api/optimize`、FastAPI CORS、弃 toolbar 角标。见 `interfaces/browser_extension/README.md`。 |
+| 2026-05-20 | 工具栏并列入口、可拖磨砂浮层、`extension-config` + `storage`；DDD 文档 [202605201200](./202605201200-browser-extension-ui-toolbar-config-ddd.md)。 |
