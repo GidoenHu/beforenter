@@ -5,6 +5,7 @@ import {
 } from "../config/extension-config";
 import { syncGenericLongtextContentScript } from "../background/sync-generic-script";
 import { validateCustomModesArray } from "../presets/custom-mode";
+import { initCustomModesSection } from "./custom-modes-ui";
 
 let pendingClearByokKey = false;
 
@@ -20,6 +21,8 @@ function setStatus(text: string, ok?: boolean): void {
   (s as HTMLElement).style.color =
     ok === true ? "#0f766e" : ok === false ? "#b91c1c" : "inherit";
 }
+
+const customModesSection = initCustomModesSection({ setStatus });
 
 function parseBlacklistTextarea(raw: string): string[] {
   return raw
@@ -70,13 +73,7 @@ async function load(): Promise<void> {
   ( $("blacklist") as HTMLTextAreaElement).value = lines.join("\n");
 
   const cmRaw = items[STORAGE_KEYS.customModes];
-  const cmTa = $("customModes") as HTMLTextAreaElement;
-  if (cmRaw === undefined || cmRaw === null) {
-    cmTa.value = "[]";
-  } else {
-    const v = validateCustomModesArray(cmRaw);
-    cmTa.value = v.ok ? JSON.stringify(v.modes, null, 2) : "[]";
-  }
+  customModesSection.loadFromStorageRaw(cmRaw);
 }
 
 async function requestByokOriginIfNeeded(baseUrl: string): Promise<boolean> {
@@ -144,14 +141,7 @@ $("save").addEventListener("click", () => {
       }
     }
 
-    let customParsed: unknown;
-    try {
-      customParsed = JSON.parse(( $("customModes") as HTMLTextAreaElement).value);
-    } catch {
-      setStatus("自定义 modes：JSON 解析失败。", false);
-      return;
-    }
-    const customVal = validateCustomModesArray(customParsed);
+    const customVal = validateCustomModesArray(customModesSection.getDraft());
     if (!customVal.ok) {
       setStatus(`自定义 modes：${customVal.error}`, false);
       return;
@@ -183,55 +173,6 @@ $("save").addEventListener("click", () => {
       setStatus("未授予「所有网站」主机权限：已关闭通用宿主；其余已保存。", false);
     } else {
       setStatus("已保存。", true);
-    }
-  })();
-});
-
-$("exportCustomModes").addEventListener("click", () => {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(( $("customModes") as HTMLTextAreaElement).value);
-  } catch {
-    setStatus("导出前请先修正 JSON。", false);
-    return;
-  }
-  const v = validateCustomModesArray(parsed);
-  if (!v.ok) {
-    setStatus(`导出前校验失败：${v.error}`, false);
-    return;
-  }
-  const blob = new Blob([JSON.stringify(v.modes, null, 2)], {
-    type: "application/json;charset=utf-8",
-  });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "beforenter-custom-modes.json";
-  a.click();
-  URL.revokeObjectURL(a.href);
-  setStatus("已生成下载。", true);
-});
-
-const importFile = $("importCustomModesFile") as HTMLInputElement;
-$("importCustomModesPick").addEventListener("click", () => {
-  importFile.value = "";
-  importFile.click();
-});
-importFile.addEventListener("change", () => {
-  const f = importFile.files?.[0];
-  if (!f) return;
-  void (async () => {
-    try {
-      const text = await f.text();
-      const parsed: unknown = JSON.parse(text);
-      const v = validateCustomModesArray(parsed);
-      if (!v.ok) {
-        setStatus(`导入文件校验失败：${v.error}`, false);
-        return;
-      }
-      ( $("customModes") as HTMLTextAreaElement).value = JSON.stringify(v.modes, null, 2);
-      setStatus("已从文件填入文本框；需点「保存」才会写入扩展存储。", true);
-    } catch {
-      setStatus("导入失败：无法读取或解析 JSON。", false);
     }
   })();
 });

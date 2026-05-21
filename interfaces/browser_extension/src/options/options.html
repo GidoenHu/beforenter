@@ -42,6 +42,7 @@
       }
       input[type="text"],
       input[type="password"],
+      input[type="number"],
       textarea {
         width: 100%;
         box-sizing: border-box;
@@ -90,6 +91,148 @@
       button.primary:disabled {
         opacity: 0.55;
         cursor: not-allowed;
+      }
+      .cm-count {
+        font-size: 13px;
+        font-weight: 600;
+        margin: 10px 0 6px;
+      }
+      #customModesList {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin: 12px 0;
+      }
+      .cm-empty {
+        font-size: 13px;
+        padding: 14px;
+        border-radius: 10px;
+        border: 1px dashed color-mix(in srgb, CanvasText 22%, transparent);
+        background: color-mix(in srgb, CanvasText 4%, transparent);
+      }
+      .cm-empty p {
+        margin: 0 0 8px;
+      }
+      .cm-card {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 10px;
+        align-items: flex-start;
+        padding: 12px;
+        border-radius: 10px;
+        border: 1px solid color-mix(in srgb, CanvasText 16%, transparent);
+        background: color-mix(in srgb, CanvasText 5%, transparent);
+      }
+      .cm-card-main strong {
+        display: block;
+        font-size: 15px;
+        margin-bottom: 4px;
+      }
+      .cm-meta {
+        font-size: 12px;
+        opacity: 0.85;
+        font-family: ui-monospace, monospace;
+      }
+      .cm-card-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .cm-card-actions button {
+        font: inherit;
+        font-size: 12px;
+        padding: 6px 10px;
+        border-radius: 8px;
+        border: 1px solid color-mix(in srgb, CanvasText 18%, transparent);
+        background: color-mix(in srgb, Canvas 92%, CanvasText 8%);
+        cursor: pointer;
+      }
+      .cm-card-actions button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      details.cm-advanced {
+        margin: 14px 0;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid color-mix(in srgb, CanvasText 14%, transparent);
+      }
+      details.cm-advanced summary {
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 13px;
+      }
+      #customModesJson {
+        min-height: 160px;
+        font-family: ui-monospace, monospace;
+        font-size: 12px;
+        margin-top: 10px;
+      }
+      .ph-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        margin-top: 4px;
+      }
+      .ph-row button {
+        font: inherit;
+        font-size: 12px;
+        padding: 4px 8px;
+        border-radius: 6px;
+        cursor: pointer;
+        border: 1px solid color-mix(in srgb, CanvasText 16%, transparent);
+        background: color-mix(in srgb, CanvasText 6%, transparent);
+      }
+      #modeEditDialog {
+        max-width: min(560px, 96vw);
+        width: 100%;
+        border: none;
+        border-radius: 12px;
+        padding: 0;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      }
+      #modeEditDialog::backdrop {
+        background: rgba(0, 0, 0, 0.45);
+      }
+      .mode-edit-head {
+        padding: 14px 16px;
+        font-weight: 700;
+        border-bottom: 1px solid color-mix(in srgb, CanvasText 12%, transparent);
+      }
+      .mode-edit-body {
+        padding: 14px 16px 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        max-height: min(70vh, 620px);
+        overflow: auto;
+      }
+      .mode-edit-err {
+        color: #b91c1c;
+        font-size: 13px;
+        margin: 0;
+        min-height: 1.2em;
+      }
+      .mode-edit-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        padding: 12px 16px 16px;
+        border-top: 1px solid color-mix(in srgb, CanvasText 10%, transparent);
+      }
+      .mode-edit-footer button {
+        font: inherit;
+        padding: 8px 14px;
+        border-radius: 8px;
+        cursor: pointer;
+        border: 1px solid color-mix(in srgb, CanvasText 18%, transparent);
+      }
+      #modeEditSave {
+        background: color-mix(in srgb, #0d9488 80%, Canvas);
+        color: #ecfdf5;
+        border-color: color-mix(in srgb, #0f766e 50%, transparent);
       }
     </style>
   </head>
@@ -158,18 +301,86 @@
 
     <h2>自定义整理模式（BYOK）</h2>
     <p class="muted">
-      JSON 数组，最多 32 条；字段 <code>id</code>、<code>label</code>、<code>systemTemplate</code>、<code>userTemplate</code> 必填；可选
-      <code>description</code>、<code>temperature</code>（0～2）。占位符仅允许
-      <code>${text}</code>、<code>${context}</code>、<code>${mode_instructions}</code>。与内置 id 重名则覆盖内置。本机
-      <code>/api/optimize</code> 仍只认 Python 侧已配置的 mode id。
+      以下列表对应存储键 <code>beforenter.customModes</code>（JSON 数组）。仅 <strong>BYOK</strong> 路径会按模板拼装请求；本机
+      <code>/api/optimize</code> 仍只认 Python 侧已配置的 mode id。与内置 id 重名则覆盖内置（浮层 chip 会标注）。交互与数据流见仓库设计稿
+      <code>docs/designs/202605221200-browser-extension-custom-modes-options-ui.md</code>。
     </p>
-    <label class="block" for="customModes">customModes（与下方「保存」一并写入扩展存储）</label>
-    <textarea id="customModes" spellcheck="false" style="min-height: 200px; font-family: ui-monospace, monospace; font-size: 12px"></textarea>
+    <p id="customModesCount" class="cm-count">已配置 0 条（最多 32 条）</p>
     <div class="row">
+      <button type="button" id="customModesAdd">添加模式</button>
+      <button type="button" id="customModesExample">载入示例</button>
+    </div>
+    <div id="customModesList"></div>
+
+    <details class="cm-advanced">
+      <summary>高级：JSON 源码（可选）</summary>
+      <p class="muted" style="margin-top: 8px">
+        与上方列表同步展示。修改后请点击「将 JSON 应用到列表」再使用总「保存」写入扩展存储。
+      </p>
+      <label class="block" for="customModesJson">customModes JSON</label>
+      <textarea id="customModesJson" spellcheck="false"></textarea>
+      <div class="row" style="margin-top: 8px">
+        <button type="button" id="customModesApplyJson">将 JSON 应用到列表</button>
+      </div>
+    </details>
+
+    <div class="row" style="margin-top: 10px">
       <button type="button" id="exportCustomModes">导出到文件</button>
       <button type="button" id="importCustomModesPick">从文件导入</button>
       <input type="file" id="importCustomModesFile" accept="application/json,.json" hidden />
     </div>
+
+    <dialog id="modeEditDialog" aria-labelledby="modeEditTitle">
+      <div class="mode-edit-head" id="modeEditTitle">编辑自定义模式</div>
+      <div class="mode-edit-body">
+        <p id="modeEditError" class="mode-edit-err" role="alert"></p>
+        <div>
+          <label class="block" for="modeEditId">id（机器名）</label>
+          <input id="modeEditId" type="text" spellcheck="false" autocomplete="off" />
+          <p class="muted">小写字母开头，2～32 字符，仅 <code>a-z</code>、<code>0-9</code>、<code>_</code>。</p>
+        </div>
+        <div>
+          <label class="block" for="modeEditLabel">label（展示名）</label>
+          <input id="modeEditLabel" type="text" spellcheck="false" autocomplete="off" />
+          <p class="muted">浮层 chip 与列表标题；1～64 字符。</p>
+        </div>
+        <div>
+          <label class="block" for="modeEditTemp">temperature（可选）</label>
+          <input id="modeEditTemp" type="text" inputmode="decimal" spellcheck="false" autocomplete="off" placeholder="留空则不在 JSON 中写入" />
+          <p class="muted">0～2；多条自定义参与 BYOK 时会参与温度聚合（见 211800 实现）。</p>
+        </div>
+        <div>
+          <label class="block" for="modeEditDesc">description（可选）</label>
+          <textarea id="modeEditDesc" rows="2" spellcheck="true"></textarea>
+        </div>
+        <div>
+          <label class="block" for="modeEditSystem">systemTemplate</label>
+          <p class="muted">填入请求中 <strong>system</strong> 片段的模板。</p>
+          <div class="ph-row">
+            <span class="muted" style="margin: 0">插入占位符：</span>
+            <button type="button" data-ph-insert="text">${text}</button>
+            <button type="button" data-ph-insert="context">${context}</button>
+            <button type="button" data-ph-insert="mode_instructions">${mode_instructions}</button>
+          </div>
+          <textarea id="modeEditSystem" rows="5" spellcheck="false"></textarea>
+        </div>
+        <div>
+          <label class="block" for="modeEditUser">userTemplate</label>
+          <p class="muted">填入请求中 <strong>user</strong> 片段的模板。</p>
+          <div class="ph-row">
+            <span class="muted" style="margin: 0">插入占位符：</span>
+            <button type="button" data-ph-insert="text">${text}</button>
+            <button type="button" data-ph-insert="context">${context}</button>
+            <button type="button" data-ph-insert="mode_instructions">${mode_instructions}</button>
+          </div>
+          <textarea id="modeEditUser" rows="4" spellcheck="false"></textarea>
+        </div>
+      </div>
+      <div class="mode-edit-footer">
+        <button type="button" id="modeEditCancel">取消</button>
+        <button type="button" id="modeEditSave">保存到列表</button>
+      </div>
+    </dialog>
 
     <div class="row" style="margin-top: 18px">
       <button type="button" class="primary" id="save">保存</button>

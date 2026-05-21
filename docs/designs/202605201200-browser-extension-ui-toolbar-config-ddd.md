@@ -98,7 +98,7 @@
 | 整理两阶段（chip +「开始整理」+ 可选记住） | 已实现；**手测通过**（本地 Chrome + ChatGPT） |
 | `manifest` `storage` 权限 | 已实现 |
 | **选项页**、`activeProfile`（`local` / `byok` 互斥）、BYOK 仅 background 请求 | 已实现（见 [211800](./202605211800-browser-extension-remote-llm-byok-and-cloud.md) 阶段 1～2） |
-| **`beforenter.customModes`、浮层 chip 合并、本机 mode 过滤** | 已实现（见 [211800](./202605211800-browser-extension-remote-llm-byok-and-cloud.md) 阶段 3；`custom-mode.ts`、`merge-optimize-catalog.ts`、`storage-read.getCustomModes`） |
+| **`beforenter.customModes`、浮层 chip 合并、本机 mode 过滤** | 已实现（见 [211800](./202605211800-browser-extension-remote-llm-byok-and-cloud.md) 阶段 3；`custom-mode.ts`、`merge-optimize-catalog.ts`、`storage-read.getCustomModes`）；选项页 **可视化列表 + 对话框 CRUD** 见 [202605221200](./202605221200-browser-extension-custom-modes-options-ui.md) |
 | **P4 通用长文本**：回退浮标逻辑复用 `fallback-anchor-marker` | 已实现；预置域名静态注入 + 可选 `<all_urls>`（`excludeMatches` 防双注）；**扩展热重载后须刷新页面**，否则控制台可出现 `Extension context invalidated`（无害，刷新即消） |
 
 ---
@@ -110,4 +110,5 @@
 | 2026-05-20 | 初版：DDD 边界、配置聚合、工具栏/浮层行为、agent 协作顺序。 |
 | 2026-05-21 | §4：整理方案 A（idle → run）；`optimizeModes`、`OPTIMIZE_MODE_OPTIONS`；手测登记。关联 [202605211800](./202605211800-browser-extension-remote-llm-byok-and-cloud.md)；修正 agent 实践第 3 条（BYOK 密钥仅 background）。 |
 | 2026-05-21 | §6：P4 与预置站点、`excludeMatches`、热重载说明对齐实现。 |
+| 2026-05-22 | customModes 选项页：列表 + 对话框 CRUD + 高级 JSON；设计稿 [202605221200](./202605221200-browser-extension-custom-modes-options-ui.md)。 |
 | 2026-05-20 | §2.1 / §4：`STORAGE_KEYS.customModes`、chip 合并与本机/BYOK 行为与实现对齐；§6 登记阶段 3。 |
