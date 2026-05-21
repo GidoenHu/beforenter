@@ -307,6 +307,7 @@ interface LlmProvider {
 
 - CRUD UI 或 JSON 编辑 + 校验 + 导入导出。  
 - **验收**：自定义 id 出现在浮层；与内置合并规则符合第 9.3 节。
+- **实现状态（2026-05-20）**：`beforenter.customModes` 存 JSON 数组；选项页文本框 + 保存前 `validateCustomModesArray`；导入/导出 `.json`；`buildOptimizeModeChips` 合并展示（同 id 标「覆盖内置」）；BYOK 走 `buildOpenAiOptimizeMessagesForRequest` + `getCustomModes()`；本机路径对 `modes` 过滤为 `LOCAL_OPTIMIZE_MODE_IDS`，否则回退 `clarity`+`concise`。
 
 ### 阶段 4：官方云 `CloudBffProvider`（依赖后端）
 
@@ -348,15 +349,20 @@ interface LlmProvider {
 
 ## 15. 仓库映射
 
-| 交付物 | 路径（建议） |
+| 交付物 | 路径（仓库现状） |
 |--------|----------------|
 | 本设计稿 | `docs/designs/202605211800-browser-extension-remote-llm-byok-and-cloud.md` |
-| 选项页 | `interfaces/browser_extension/src/options/`（`options.html` + TS） |
-| manifest `options_ui` | `src/manifest.json` |
-| Preset 资源 | `interfaces/browser_extension/src/presets/` 或构建生成物 |
-| Provider | `interfaces/browser_extension/src/llm/`（`LocalApiProvider.ts`、`OpenAiCompatibleProvider.ts`、`CloudBffProvider.ts`） |
-| 合并与 Template | `interfaces/browser_extension/src/presets/merge-presets.ts` |
-| 浮层改造 | `src/ui/optimize-panel.ts`（根据 `activeProfile` 分支） |
+| 选项页 | `interfaces/browser_extension/src/options/`（`options.html` + `options.ts`） |
+| manifest `options_ui` | `interfaces/browser_extension/src/manifest.json` |
+| 内置 preset | `interfaces/browser_extension/src/presets/builtin-optimize-presets.ts`（含 `LOCAL_OPTIMIZE_MODE_IDS`） |
+| 自定义 mode 校验 / map | `interfaces/browser_extension/src/presets/custom-mode.ts` |
+| 浮层 chip 合并 | `interfaces/browser_extension/src/presets/merge-optimize-catalog.ts`（`buildOptimizeModeChips`） |
+| Messages 拼装 | `interfaces/browser_extension/src/llm/build-optimize-messages.ts`（含 `buildOpenAiOptimizeMessagesForRequest`） |
+| BYOK 请求 | `interfaces/browser_extension/src/llm/openai-compatible-optimize.ts` |
+| 本机 optimize | `interfaces/browser_extension/src/background/local-optimize.ts` + `background.ts`（profile 分支） |
+| storage 读取（含 customModes） | `interfaces/browser_extension/src/background/storage-read.ts` |
+| 浮层 UI | `interfaces/browser_extension/src/ui/optimize-panel.ts` |
+| 扩展配置键与归一化 | `interfaces/browser_extension/src/config/extension-config.ts` |
 | 文档索引 | `docs/README.md` L2 表 |
 
 ---

@@ -1,10 +1,12 @@
 import {
   DEFAULT_OPTIMIZE_MODES,
-  OPTIMIZE_MODE_OPTIONS,
   PANEL_DEFAULT_POSITION,
   STORAGE_KEYS,
   normalizeOptimizeModes,
 } from "../config/extension-config";
+import { LOCAL_OPTIMIZE_MODE_IDS } from "../presets/builtin-optimize-presets";
+import { buildOptimizeModeChips } from "../presets/merge-optimize-catalog";
+import { parseCustomModesFromStorage, type CustomOptimizeMode } from "../presets/custom-mode";
 import {
   isExtensionContextInvalidatedError,
   isExtensionContextValid,
@@ -90,17 +92,14 @@ async function savePanelPosition(left: number, top: number): Promise<void> {
   }
 }
 
-async function loadSavedOptimizeModes(): Promise<string[]> {
-  try {
-    const items = await chrome.storage.local.get(STORAGE_KEYS.optimizeModes);
-    const raw = items[STORAGE_KEYS.optimizeModes] as unknown;
-    if (Array.isArray(raw) && raw.every((x) => typeof x === "string")) {
-      return normalizeOptimizeModes(raw as string[]);
-    }
-  } catch {
-    /* ignore */
+function resolveInitialOptimizeModes(
+  stored: unknown,
+  extraAllowedIds: readonly string[]
+): string[] {
+  if (Array.isArray(stored) && stored.every((x) => typeof x === "string")) {
+    return normalizeOptimizeModes(stored as string[], extraAllowedIds);
   }
-  return normalizeOptimizeModes([...DEFAULT_OPTIMIZE_MODES]);
+  return normalizeOptimizeModes([...DEFAULT_OPTIMIZE_MODES], extraAllowedIds);
 }
 
 async function saveOptimizeModes(modes: string[]): Promise<void> {
@@ -129,17 +128,25 @@ async function openOptimizePanelAsync(composer: HTMLElement): Promise<void> {
     return;
   }
 
-  const initialModes = await loadSavedOptimizeModes();
-  const initialSet = new Set(initialModes);
-
   let conn: BeforenterConnectionInfoResponse;
   let pos: { left: number; top: number };
+  let customModes: CustomOptimizeMode[];
+  let optimizeModesStored: unknown;
   try {
-    const connRaw: unknown = await chrome.runtime.sendMessage({
-      type: "BEFORENTER_GET_CONNECTION_INFO",
-    });
+    const [connRaw, panelPos, storageItems] = await Promise.all([
+      chrome.runtime.sendMessage({
+        type: "BEFORENTER_GET_CONNECTION_INFO",
+      }) as Promise<unknown>,
+      loadSavedPanelPosition(),
+      chrome.storage.local.get([
+        STORAGE_KEYS.customModes,
+        STORAGE_KEYS.optimizeModes,
+      ]),
+    ]);
     conn = connRaw as BeforenterConnectionInfoResponse;
-    pos = await loadSavedPanelPosition();
+    pos = panelPos;
+    customModes = parseCustomModesFromStorage(storageItems[STORAGE_KEYS.customModes]);
+    optimizeModesStored = storageItems[STORAGE_KEYS.optimizeModes];
   } catch (e: unknown) {
     if (isExtensionContextInvalidatedError(e) || !isExtensionContextValid()) {
       return;
@@ -147,8 +154,12 @@ async function openOptimizePanelAsync(composer: HTMLElement): Promise<void> {
     throw e;
   }
 
+  const extraModeIds = customModes.map((c) => c.id);
+  const initialModes = resolveInitialOptimizeModes(optimizeModesStored, extraModeIds);
+  const initialSet = new Set(initialModes);
+
   const profile =
-    conn?.activeProfile === "byok" || conn?.activeProfile === "local"
+    conn.activeProfile === "byok" || conn.activeProfile === "local"
       ? conn.activeProfile
       : "local";
   const byokReady = conn?.activeProfile === "byok" ? conn.byokReady === true : true;
@@ -282,19 +293,19 @@ async function openOptimizePanelAsync(composer: HTMLElement): Promise<void> {
   } else {
     profileHint.innerHTML = `当前连接：<strong>本机</strong>（<code>/api/optimize</code>，需已启动 uvicorn）。${idleNote}`;
     routeDesc.textContent =
-      "请求发往本机 API；LLM 与引擎密钥仍在 Python 进程的 config.yaml（扩展不持有）。";
+      "请求发往本机 API；LLM 与引擎密钥仍在 Python 进程的 config.yaml（扩展不持有）。自定义整理模式仅在 BYOK 下按模板生效；本机路径只会使用内置 id（clarity / concise）。";
   }
 
   const modesRow = wrap.querySelector("#modes-row") as HTMLElement;
-  for (const opt of OPTIMIZE_MODE_OPTIONS) {
+  for (const chipDef of buildOptimizeModeChips(customModes)) {
     const chip = document.createElement("button");
     chip.type = "button";
     chip.className = "chip";
-    chip.dataset.mode = opt.id;
+    chip.dataset.mode = chipDef.id;
     chip.setAttribute("role", "checkbox");
-    const on = initialSet.has(opt.id);
+    const on = initialSet.has(chipDef.id);
     chip.setAttribute("aria-pressed", on ? "true" : "false");
-    chip.textContent = opt.label;
+    chip.textContent = chipDef.label;
     chip.addEventListener("click", () => {
       const pressed = chip.getAttribute("aria-pressed") === "true";
       const next = !pressed;
@@ -400,11 +411,12 @@ async function openOptimizePanelAsync(composer: HTMLElement): Promise<void> {
   });
 
   const runOptimize = () => {
-    const modes = normalizeOptimizeModes(getSelectedModes());
-    if (modes.length === 0) {
-      st.textContent = "请至少选择一种模式。";
-      return;
-    }
+    const selected = getSelectedModes();
+    const modes = normalizeOptimizeModes(selected, extraModeIds);
+    const onlyCustomLocal =
+      profile === "local" &&
+      selected.length > 0 &&
+      selected.every((m) => !LOCAL_OPTIMIZE_MODE_IDS.has(m));
 
     if (profile === "byok" && !byokReady) {
       st.textContent = "BYOK 未就绪：请先在选项页完成配置。";
@@ -416,7 +428,11 @@ async function openOptimizePanelAsync(composer: HTMLElement): Promise<void> {
         await saveOptimizeModes(modes);
       }
 
-      st.textContent = profile === "byok" ? "请求 BYOK…" : "请求本机 API…";
+      st.textContent = onlyCustomLocal
+        ? "本机路径将忽略纯自定义模式并回退内置；正在请求本机 API…"
+        : profile === "byok"
+          ? "请求 BYOK…"
+          : "请求本机 API…";
       out.textContent = "…";
       runBtn.disabled = true;
       applyBtn.disabled = true;

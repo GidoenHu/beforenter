@@ -156,6 +156,21 @@
     <textarea id="blacklist" placeholder="例如：&#10;https://bank.example/&#10;mail.google.com"></textarea>
     <p class="muted">当前页 URL 命中任一行子串时不注入浮标。</p>
 
+    <h2>自定义整理模式（BYOK）</h2>
+    <p class="muted">
+      JSON 数组，最多 32 条；字段 <code>id</code>、<code>label</code>、<code>systemTemplate</code>、<code>userTemplate</code> 必填；可选
+      <code>description</code>、<code>temperature</code>（0～2）。占位符仅允许
+      <code>${text}</code>、<code>${context}</code>、<code>${mode_instructions}</code>。与内置 id 重名则覆盖内置。本机
+      <code>/api/optimize</code> 仍只认 Python 侧已配置的 mode id。
+    </p>
+    <label class="block" for="customModes">customModes（与下方「保存」一并写入扩展存储）</label>
+    <textarea id="customModes" spellcheck="false" style="min-height: 200px; font-family: ui-monospace, monospace; font-size: 12px"></textarea>
+    <div class="row">
+      <button type="button" id="exportCustomModes">导出到文件</button>
+      <button type="button" id="importCustomModesPick">从文件导入</button>
+      <input type="file" id="importCustomModesFile" accept="application/json,.json" hidden />
+    </div>
+
     <div class="row" style="margin-top: 18px">
       <button type="button" class="primary" id="save">保存</button>
     </div>

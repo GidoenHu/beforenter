@@ -12,6 +12,11 @@ export const BUILTIN_OPTIMIZE_MODE_LABELS: Readonly<Record<string, string>> = {
   professional: "使用更专业的措辞和结构",
 };
 
+/** 本机 `/api/optimize` 可识别的 mode id（与 Python `mode_labels` 键一致） */
+export const LOCAL_OPTIMIZE_MODE_IDS = new Set(
+  Object.keys(BUILTIN_OPTIMIZE_MODE_LABELS)
+);
+
 export const BUILTIN_OPTIMIZE_SYSTEM = `你是一个表达优化助手。用户即将把一段内容发送给 AI 助手。
 请按以下要求优化这段内容，使其作为 prompt 更高效：
 

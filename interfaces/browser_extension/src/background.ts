@@ -11,9 +11,11 @@ import {
   byokIsRunnable,
   getActiveProfile,
   getByokSettings,
+  getCustomModes,
   getLocalApiBaseUrl,
   migrateLegacyApiBaseUrlOnce,
 } from "./background/storage-read";
+import { LOCAL_OPTIMIZE_MODE_IDS } from "./presets/builtin-optimize-presets";
 import { syncGenericLongtextContentScript } from "./background/sync-generic-script";
 
 async function originPermissionGranted(urlStr: string): Promise<boolean> {
@@ -90,14 +92,18 @@ chrome.runtime.onMessage.addListener(
           text: message.text,
           modes,
           context,
+          customModes: await getCustomModes(),
         });
       }
 
       const base = await getLocalApiBaseUrl();
+      const modesForLocal = modes.filter((m) => LOCAL_OPTIMIZE_MODE_IDS.has(m));
+      const safeModes =
+        modesForLocal.length > 0 ? modesForLocal : (["clarity", "concise"] as const);
       return runLocalOptimize({
         apiBase: base,
         text: message.text,
-        modes,
+        modes: [...safeModes],
         context,
       });
     })();

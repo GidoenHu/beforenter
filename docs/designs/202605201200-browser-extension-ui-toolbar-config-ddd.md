@@ -29,9 +29,9 @@
    - **消费者**：仅 Python 进程。  
    - **扩展**：不读取、不打包。
 
-2. **扩展运行时偏好**（本机 API 根地址、默认 optimize modes、浮层上次位置）  
-   - **仓库真源（默认值）**：`interfaces/browser_extension/src/config/extension-config.ts`（单一模块，便于 agent 检索与 code review）。  
-   - **用户覆盖**：`chrome.storage.local`（`apiBaseUrl`、浮层 `left/top`）。  
+2. **扩展运行时偏好**（连接 profile、本机/BYOK 端点、通用宿主开关、整理模式与浮层位置等）  
+   - **仓库真源（默认值）**：`interfaces/browser_extension/src/config/extension-config.ts`（单一模块，含 `STORAGE_KEYS`、`DEFAULT_OPTIMIZE_MODES`、`normalizeOptimizeModes` 等）。  
+   - **用户覆盖**：`chrome.storage.local`，键名以 `STORAGE_KEYS` 为准（例如 `beforenter.localApiBaseUrl`、旧键 `beforenter.apiBaseUrl` 仍兼容读取；`beforenter.optimizeModes`、`beforenter.optimizePanelRect`、`beforenter.customModes`；BYOK 与 profile 见 [211800](./202605211800-browser-extension-remote-llm-byok-and-cloud.md)）。  
    - **不必**再拆独立 JSON 文件，除非未来要做「无构建步骤的可编辑资源」或 i18n 大包。
 
 ### 2.2 是否有必要「独立出来」
@@ -69,12 +69,13 @@
 
 ### 4.2 与配置的衔接
 
-- 默认位置、默认 `modes`、可选模式列表来自 `extension-config.ts`；持久化位置使用 `STORAGE_KEYS.panelRect`，持久化上次勾选的模式使用 `STORAGE_KEYS.optimizeModes`（仅在用户勾选「记住」并发起整理时写入）。
+- 默认位置、默认 `modes`、**内置**可选模式列表来自 `extension-config.ts`（`OPTIMIZE_MODE_OPTIONS` / `BUILTIN_CHIP_MODE_IDS`）；持久化位置使用 `STORAGE_KEYS.panelRect`，持久化上次勾选的模式使用 `STORAGE_KEYS.optimizeModes`（仅在用户勾选「记住」并发起整理时写入）。  
+- **自定义整理 mode**：`STORAGE_KEYS.customModes`（JSON 数组，校验见 211800 附录 A）；选项页编辑并保存。浮层 chip 由 `merge-optimize-catalog.ts` 的 `buildOptimizeModeChips` 合并**内置在前 + 同 id 覆盖文案 + 其余自定义 id**，与 `normalizeOptimizeModes(selected, extraAllowedIds)` 对齐，避免存储里出现「幽灵 id」却无法勾选。
 
 ### 4.3 整理请求：两阶段（方案 A）
 
-1. **idle**：打开浮层**不**调用 `/api/optimize`；用户通过 chip 选择 `modes`（与 `prompts/default.yaml` 的 `mode_labels` key 对齐）。  
-2. **run**：用户点击「开始整理」→ 可选「记住本次所选模式」→ `content` 经 `sendMessage` 交由 `background` `fetch`；结果区预览后再「替换到输入框」。  
+1. **idle**：打开浮层**不**自动请求 LLM；用户通过 chip 选择 `modes`（**内置 id** 与 `prompts/default.yaml` 的 `mode_labels` 对齐；**自定义 id** 仅 BYOK 路径按用户模板拼装，见 211800 §9）。  
+2. **run**：用户点击「开始整理」→ 可选「记住本次所选模式」→ `content` 经 `sendMessage` 交由 `background`：`local` profile 请求本机 `/api/optimize` 且 **仅传递** Python 侧已有 `mode_labels` 键（`LOCAL_OPTIMIZE_MODE_IDS`），若选中列表在本机无可用 id 则回退 `clarity`+`concise`；`byok` profile 则携带完整所选 modes 与 `getCustomModes()` 结果走 OpenAI 兼容接口。结果区预览后再「替换到输入框」。  
 3. **again**：成功后可改 chip 再点「开始整理」覆盖预览。
 
 ---
@@ -97,6 +98,7 @@
 | 整理两阶段（chip +「开始整理」+ 可选记住） | 已实现；**手测通过**（本地 Chrome + ChatGPT） |
 | `manifest` `storage` 权限 | 已实现 |
 | **选项页**、`activeProfile`（`local` / `byok` 互斥）、BYOK 仅 background 请求 | 已实现（见 [211800](./202605211800-browser-extension-remote-llm-byok-and-cloud.md) 阶段 1～2） |
+| **`beforenter.customModes`、浮层 chip 合并、本机 mode 过滤** | 已实现（见 [211800](./202605211800-browser-extension-remote-llm-byok-and-cloud.md) 阶段 3；`custom-mode.ts`、`merge-optimize-catalog.ts`、`storage-read.getCustomModes`） |
 | **P4 通用长文本**：回退浮标逻辑复用 `fallback-anchor-marker` | 已实现；预置域名静态注入 + 可选 `<all_urls>`（`excludeMatches` 防双注）；**扩展热重载后须刷新页面**，否则控制台可出现 `Extension context invalidated`（无害，刷新即消） |
 
 ---
@@ -108,3 +110,4 @@
 | 2026-05-20 | 初版：DDD 边界、配置聚合、工具栏/浮层行为、agent 协作顺序。 |
 | 2026-05-21 | §4：整理方案 A（idle → run）；`optimizeModes`、`OPTIMIZE_MODE_OPTIONS`；手测登记。关联 [202605211800](./202605211800-browser-extension-remote-llm-byok-and-cloud.md)；修正 agent 实践第 3 条（BYOK 密钥仅 background）。 |
 | 2026-05-21 | §6：P4 与预置站点、`excludeMatches`、热重载说明对齐实现。 |
+| 2026-05-20 | §2.1 / §4：`STORAGE_KEYS.customModes`、chip 合并与本机/BYOK 行为与实现对齐；§6 登记阶段 3。 |

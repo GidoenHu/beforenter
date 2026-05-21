@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Beforenter (MVP)",
-  "version": "0.0.7",
+  "version": "0.0.8",
   "description": "Enter 前整理：ChatGPT 工具栏、可选通用长文本宿主、本机或 BYOK 整理。",
   "permissions": ["storage", "scripting"],
   "optional_host_permissions": ["<all_urls>"],

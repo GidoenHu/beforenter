@@ -14,8 +14,17 @@ export const OPTIMIZE_MODE_OPTIONS: readonly { id: string; label: string }[] = [
   { id: "concise", label: "精简（concise）" },
 ];
 
-export function normalizeOptimizeModes(selected: readonly string[]): string[] {
-  const allowed = new Set(OPTIMIZE_MODE_OPTIONS.map((o) => o.id));
+/** 仅内置 chip id（与 OPTIMIZE_MODE_OPTIONS 一致） */
+export const BUILTIN_CHIP_MODE_IDS = new Set(OPTIMIZE_MODE_OPTIONS.map((o) => o.id));
+
+export function normalizeOptimizeModes(
+  selected: readonly string[],
+  extraAllowedIds?: readonly string[]
+): string[] {
+  const allowed = new Set(BUILTIN_CHIP_MODE_IDS);
+  for (const id of extraAllowedIds ?? []) {
+    if (typeof id === "string" && id.length > 0) allowed.add(id);
+  }
   const out = selected.filter((m) => allowed.has(m));
   return out.length > 0 ? out : [...DEFAULT_OPTIMIZE_MODES];
 }
@@ -39,6 +48,8 @@ export const STORAGE_KEYS = {
   panelRect: "beforenter.optimizePanelRect",
   /** 上次用于整理的 `modes`（字符串 id 列表） */
   optimizeModes: "beforenter.optimizeModes",
+  /** 用户自定义 optimize mode（JSON 数组，见 211800 附录 A） */
+  customModes: "beforenter.customModes",
 } as const;
 
 /** 无记忆时的浮层初始位置（像素，避免 right+left 混用） */

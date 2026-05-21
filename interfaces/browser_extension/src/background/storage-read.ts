@@ -3,6 +3,10 @@ import {
   STORAGE_KEYS,
   type ActiveProfile,
 } from "../config/extension-config";
+import {
+  parseCustomModesFromStorage,
+  type CustomOptimizeMode,
+} from "../presets/custom-mode";
 
 export async function getLocalApiBaseUrl(): Promise<string> {
   const items = await chrome.storage.local.get([
@@ -80,4 +84,9 @@ export function byokIsRunnable(s: {
   if (!s.apiKey) return false;
   if (!s.model) return false;
   return true;
+}
+
+export async function getCustomModes(): Promise<CustomOptimizeMode[]> {
+  const items = await chrome.storage.local.get(STORAGE_KEYS.customModes);
+  return parseCustomModesFromStorage(items[STORAGE_KEYS.customModes]);
 }

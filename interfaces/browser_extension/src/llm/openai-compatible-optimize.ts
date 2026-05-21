@@ -1,4 +1,5 @@
-import { buildOpenAiOptimizeMessages } from "./build-optimize-messages";
+import { buildOpenAiOptimizeMessagesForRequest } from "./build-optimize-messages";
+import { customModesToMap, type CustomOptimizeMode } from "../presets/custom-mode";
 import { mapOptimizeHttpStatus, mapOptimizeNetworkError } from "./map-optimize-http-error";
 
 function joinUrl(base: string, path: string): string {
@@ -25,11 +26,13 @@ export async function openAiCompatibleOptimize(input: {
   text: string;
   modes: string[];
   context: string;
+  customModes?: readonly CustomOptimizeMode[];
 }): Promise<{ ok: true; optimized: string } | { ok: false; error: string }> {
-  const { system, user, temperature } = buildOpenAiOptimizeMessages({
+  const { system, user, temperature } = buildOpenAiOptimizeMessagesForRequest({
     text: input.text,
     modes: input.modes,
     context: input.context,
+    customById: customModesToMap(input.customModes ?? []),
   });
   const url = joinUrl(input.baseUrl, "/chat/completions");
   try {

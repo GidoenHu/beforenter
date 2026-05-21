@@ -4,6 +4,7 @@ import {
   type ActiveProfile,
 } from "../config/extension-config";
 import { syncGenericLongtextContentScript } from "../background/sync-generic-script";
+import { validateCustomModesArray } from "../presets/custom-mode";
 
 let pendingClearByokKey = false;
 
@@ -36,6 +37,7 @@ async function load(): Promise<void> {
     STORAGE_KEYS.byokModel,
     STORAGE_KEYS.genericHostEnabled,
     STORAGE_KEYS.genericHostBlacklist,
+    STORAGE_KEYS.customModes,
   ]);
 
   const profile = (items[STORAGE_KEYS.activeProfile] as ActiveProfile | undefined) || "local";
@@ -66,6 +68,15 @@ async function load(): Promise<void> {
   const bl = items[STORAGE_KEYS.genericHostBlacklist];
   const lines = Array.isArray(bl) && bl.every((x) => typeof x === "string") ? (bl as string[]) : [];
   ( $("blacklist") as HTMLTextAreaElement).value = lines.join("\n");
+
+  const cmRaw = items[STORAGE_KEYS.customModes];
+  const cmTa = $("customModes") as HTMLTextAreaElement;
+  if (cmRaw === undefined || cmRaw === null) {
+    cmTa.value = "[]";
+  } else {
+    const v = validateCustomModesArray(cmRaw);
+    cmTa.value = v.ok ? JSON.stringify(v.modes, null, 2) : "[]";
+  }
 }
 
 async function requestByokOriginIfNeeded(baseUrl: string): Promise<boolean> {
@@ -133,6 +144,19 @@ $("save").addEventListener("click", () => {
       }
     }
 
+    let customParsed: unknown;
+    try {
+      customParsed = JSON.parse(( $("customModes") as HTMLTextAreaElement).value);
+    } catch {
+      setStatus("自定义 modes：JSON 解析失败。", false);
+      return;
+    }
+    const customVal = validateCustomModesArray(customParsed);
+    if (!customVal.ok) {
+      setStatus(`自定义 modes：${customVal.error}`, false);
+      return;
+    }
+
     const payload: Record<string, unknown> = {
       [STORAGE_KEYS.activeProfile]: profile === "byok" ? "byok" : "local",
       [STORAGE_KEYS.localApiBaseUrl]: localBase.replace(/\/+$/, ""),
@@ -142,6 +166,7 @@ $("save").addEventListener("click", () => {
       [STORAGE_KEYS.genericHostBlacklist]: parseBlacklistTextarea(
         ( $("blacklist") as HTMLTextAreaElement).value
       ),
+      [STORAGE_KEYS.customModes]: customVal.modes,
     };
 
     if (pendingClearByokKey) {
@@ -158,6 +183,55 @@ $("save").addEventListener("click", () => {
       setStatus("未授予「所有网站」主机权限：已关闭通用宿主；其余已保存。", false);
     } else {
       setStatus("已保存。", true);
+    }
+  })();
+});
+
+$("exportCustomModes").addEventListener("click", () => {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(( $("customModes") as HTMLTextAreaElement).value);
+  } catch {
+    setStatus("导出前请先修正 JSON。", false);
+    return;
+  }
+  const v = validateCustomModesArray(parsed);
+  if (!v.ok) {
+    setStatus(`导出前校验失败：${v.error}`, false);
+    return;
+  }
+  const blob = new Blob([JSON.stringify(v.modes, null, 2)], {
+    type: "application/json;charset=utf-8",
+  });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "beforenter-custom-modes.json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  setStatus("已生成下载。", true);
+});
+
+const importFile = $("importCustomModesFile") as HTMLInputElement;
+$("importCustomModesPick").addEventListener("click", () => {
+  importFile.value = "";
+  importFile.click();
+});
+importFile.addEventListener("change", () => {
+  const f = importFile.files?.[0];
+  if (!f) return;
+  void (async () => {
+    try {
+      const text = await f.text();
+      const parsed: unknown = JSON.parse(text);
+      const v = validateCustomModesArray(parsed);
+      if (!v.ok) {
+        setStatus(`导入文件校验失败：${v.error}`, false);
+        return;
+      }
+      ( $("customModes") as HTMLTextAreaElement).value = JSON.stringify(v.modes, null, 2);
+      setStatus("已从文件填入文本框；需点「保存」才会写入扩展存储。", true);
+    } catch {
+      setStatus("导入失败：无法读取或解析 JSON。", false);
     }
   })();
 });
