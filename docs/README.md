@@ -47,6 +47,7 @@
 | [designs/202605211800-browser-extension-remote-llm-byok-and-cloud.md](designs/202605211800-browser-extension-remote-llm-byok-and-cloud.md) | **MVP-B 远端路径**：BYOK、内置/自定义 mode、官方云代理；开发阶段与验收 |
 | [designs/202605221200-browser-extension-custom-modes-options-ui.md](designs/202605221200-browser-extension-custom-modes-options-ui.md) | **MVP-B 补充**：选项页 `customModes` 可视化 CRUD、draft 与高级 JSON 边界 |
 | [designs/202605231100-browser-extension-premium-ux-adapters-and-core-journey.md](designs/202605231100-browser-extension-premium-ux-adapters-and-core-journey.md) | **MVP-B 体验深化**：调性/适配/核心动线方向；与 `docs/project` 交付表同步 |
+| [designs/202605241000-browser-extension-generic-host-focus-and-broad-input.md](designs/202605241000-browser-extension-generic-host-focus-and-broad-input.md) | **MVP-B 通用宿主 v2**：广覆盖输入、焦点跟随浮标、统一锚点（论坛/Issue 等） |
 
 ### L3 — 构思与探索（**非承诺路线图**）
 
@@ -78,6 +79,7 @@
 |------|------|
 | 2026-05-21 | L2 增补：`202605211800` 远端 LLM（BYOK/云）设计指南。 |
 | 2026-05-23 | Meta：多 Agent 并行、`git worktree` 与 Cursor 实践笔记（`docs/meta/202605231200-…`）。 |
+| 2026-05-24 | L2：`202605241000` 通用宿主 v2（焦点跟随、放宽检测）；交付表 GEN-* / PD-004。 |
 | 2026-05-23 | L2：`202605231100` 调性/适配/核心动线方向稿；新增 `docs/project/delivery-tracker.csv` 交付跟踪表。 |
 | 2026-05-22 | L2：`202605221200` customModes 选项页 UI（列表 + 对话框 + 高级 JSON）；扩展 manifest `0.0.9`。 |
 | 2026-05-20 | 浏览器扩展：`202605211800` 阶段 3 自定义 `customModes`（选项页 JSON、浮层 chip、BYOK 模板拼装与本机 mode 过滤）。 |

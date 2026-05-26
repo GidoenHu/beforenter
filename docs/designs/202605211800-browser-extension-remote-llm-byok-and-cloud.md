@@ -328,6 +328,7 @@ interface LlmProvider {
   - **权限**：`content_scripts` 的 `matches` 从「少数域名」演进到 **可选「所有 URL」+ 默认关闭** 或 **用户勾选域名列表**；须在选项页 **强提示** 权限范围与性能影响。  
 - **验收**：在 Google 翻译等 1～2 个未适配站点可稳定出现浮标；误报站点可通过黑名单关闭；无点击不产生网络请求。
 - **实现状态（2026-05-20）**：`generic-longtext` + `long-text-detector`；**预置**翻译 / Gemini / DeepSeek 在 `manifest` 静态注入，可选 **`<all_urls>`** 时 `registerContentScripts` + **`excludeMatches`** 与静态互斥；`sync` 串行防 Duplicate script id；ChatGPT 域名早退；黑名单 `beforenter.genericHostBlacklist`。**已知**：扩展「重新加载」后未刷新的标签页可能报 `Extension context invalidated`，刷新即可；`tick` 已 `.catch` 减少未处理 Promise 噪音。
+- **演进讨论（2026-05-24）**：试用反馈（论坛/Issue/翻译）见 [202605241000](./202605241000-browser-extension-generic-host-focus-and-broad-input.md) 与交付表 **GEN-***（焦点跟随、放宽检测、锚定当前框）。
 
 ---
 
