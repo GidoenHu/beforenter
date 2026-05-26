@@ -1,0 +1,15 @@
+编号,主线,标题,状态,优先级,负责人,备注,关联文档或路径,更新日期
+UX-001,调性与视觉,扩展 UI token（色板/圆角/字阶）与 options/浮层对齐,未开始,P1,待定,可抽公共 CSS 或构建时注入变量,docs/designs/202605231100-browser-extension-premium-ux-adapters-and-core-journey.md §1,2026-05-23
+UX-002,调性与视觉,整理浮层：文案层级与错误态「下一步」可读性,未开始,P1,待定,与 201200 §4 对齐,interfaces/browser_extension/src/ui/optimize-panel.ts,2026-05-23
+UX-003,调性与视觉,选项页：分区动线、muted 与主操作对比度复查,进行中,P2,待定,221200 后接续打磨,interfaces/browser_extension/src/options/,2026-05-23
+UX-004,调性与视觉,全站用户可见字符串清单与语气统一,未开始,P2,待定,建立文案表后逐项替换,—,2026-05-23
+AD-001,适配与图标,ChatGPT 工具栏：B 标与原生按钮尺寸/间距量测与修正,未开始,P0,待定,含亮暗主题截图基线,interfaces/browser_extension/src/adapters/chatgpt-dom.ts,2026-05-23
+AD-002,适配与图标,第二白名单站点工具栏并列策略（Gemini / DeepSeek 等）,未开始,P1,待定,与 manifest matches 协同,docs/designs/202605231100-browser-extension-premium-ux-adapters-and-core-journey.md §2,2026-05-23
+AD-003,适配与图标,通用长文本浮标：对比度与最小可点区域规范,未开始,P1,待定,P4 与 231100 §2 Tier B,interfaces/browser_extension/src/content/,2026-05-23
+AD-004,适配与图标,按站点可选图标资源目录与加载约定,未开始,P2,待定,避免单文件魔法数,interfaces/browser_extension/,2026-05-23
+PD-001,产品与场景,用户情境访谈提纲 + 3～5 人纪要模板,未开始,P1,待定,JTBD 与浮层首屏挂钩,docs/designs/202605231100-browser-extension-premium-ux-adapters-and-core-journey.md §3,2026-05-23
+PD-002,产品与场景,「整理」vs「脱敏」在 UI 上的显性边界（一句人话 + 链接）,未开始,P2,待定,避免叙事打架,191400 / northstar,2026-05-23
+PD-003,产品与场景,多轮 context：浮层是否展示「将传入模型的上下文范围」,未开始,P2,待定,与 build-optimize-messages 行为一致,211800 / optimize-panel,2026-05-23
+PM-001,工程管理,交付跟踪表（本 CSV）与 project/README 维护约定,进行中,P0,待定,GitHub 可直接预览 CSV 表格,docs/project/README.md,2026-05-23
+PM-002,工程管理,周期回顾：CSV 状态与 L2 设计稿「实现状态」交叉校验,未开始,P2,待定,发版或里程碑时做,docs/README.md,2026-05-23
+PM-003,工程管理,可选：CI 或脚本校验 CSV 列格式与状态枚举,未开始,P3,待定,防手误,—,2026-05-23
