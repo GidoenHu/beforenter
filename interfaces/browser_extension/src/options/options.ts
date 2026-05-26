@@ -3,7 +3,7 @@ import {
   STORAGE_KEYS,
   type ActiveProfile,
 } from "../config/extension-config";
-import { syncGenericLongtextContentScript } from "../background/sync-generic-script";
+import { unregisterLegacyGenericContentScript } from "../background/sync-generic-script";
 import { validateCustomModesArray } from "../presets/custom-mode";
 import { initCustomModesSection } from "./custom-modes-ui";
 import { OPTIONS_HELP_COPY } from "./options-help-copy";
@@ -72,7 +72,7 @@ async function load(): Promise<void> {
   ( $("byokKey") as HTMLInputElement).value = "";
 
   ( $("genericOn") as HTMLInputElement).checked =
-    items[STORAGE_KEYS.genericHostEnabled] === true;
+    items[STORAGE_KEYS.genericHostEnabled] !== false;
 
   const bl = items[STORAGE_KEYS.genericHostBlacklist];
   const lines = Array.isArray(bl) && bl.every((x) => typeof x === "string") ? (bl as string[]) : [];
@@ -126,18 +126,7 @@ $("save").addEventListener("click", () => {
     const byokModel = ( $("byokModel") as HTMLInputElement).value.trim();
     const byokKeyInput = ( $("byokKey") as HTMLInputElement).value;
 
-    let genericDenied = false;
-    let genericOn = ( $("genericOn") as HTMLInputElement).checked;
-    if (genericOn) {
-      const okAll = await new Promise<boolean>((resolve) => {
-        chrome.permissions.request({ origins: ["<all_urls>"] }, (g) => resolve(g === true));
-      });
-      if (!okAll) {
-        genericDenied = true;
-        genericOn = false;
-        ( $("genericOn") as HTMLInputElement).checked = false;
-      }
-    }
+    const genericOn = ( $("genericOn") as HTMLInputElement).checked;
 
     if (profile === "byok" && byokBase) {
       const ok = await requestByokOriginIfNeeded(byokBase);
@@ -173,13 +162,9 @@ $("save").addEventListener("click", () => {
     }
 
     await chrome.storage.local.set(payload);
-    await syncGenericLongtextContentScript();
+    await unregisterLegacyGenericContentScript();
     await load();
-    if (genericDenied) {
-      setStatus("未授予「所有网站」主机权限：已关闭通用宿主；其余已保存。", false);
-    } else {
-      setStatus("已保存。", true);
-    }
+    setStatus("已保存。若刚改过浮标开关，请刷新正在浏览的页面。", true);
   })();
 });
 

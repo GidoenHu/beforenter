@@ -19,10 +19,10 @@ export const OPTIONS_HELP_COPY: Record<string, { title: string; body: string }> 
            <p>保存 BYOK 地址时，Chrome 可能提示授予该站点主机权限，需同意后才能请求。</p>`,
   },
   generic: {
-    title: "通用长文本宿主",
-    body: `<p><strong>已内置</strong>（无需开开关）：Google 翻译、Gemini、DeepSeek 等已在 manifest 中注入脚本，显示小圆浮标 B。</p>
-           <p>开启下面开关后，会对<strong>任意网站</strong>请求 <code>&lt;all_urls&gt;</code> 权限并启发式扫描大文本框；可能影响性能。</p>
-           <p>仅挂载浮标，无点击不会请求 LLM。黑名单：当前页 URL 命中任一行子串时不注入。</p>`,
+    title: "输入框浮标（全网）",
+    body: `<p>扩展在<strong>几乎所有网站</strong>（含 iframe 内）运行脚本；<strong>聚焦</strong>可编辑框（含搜索框、回复框）即显示小圆浮标 B。ChatGPT 仍走工具栏适配，不重复浮标。</p>
+           <p>取消勾选 = 暂停全网浮标；改设置或重载扩展后请<strong>刷新标签页</strong>。</p>
+           <p>仅挂载浮标，无点击不会请求 LLM。黑名单：当前页 URL 命中任一行子串时不显示。</p>`,
   },
   customModes: {
     title: "自定义整理模式",

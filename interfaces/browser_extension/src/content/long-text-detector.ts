@@ -1,21 +1,23 @@
-/** 启发式：锁定「长文本」可编辑区（与 211800 阶段 6 / 191400 P4 对齐）。 */
+/**
+ * 可优化输入框检测（通用宿主 v2）。
+ * 设计：docs/designs/202605241000-browser-extension-generic-host-focus-and-broad-input.md §3.1
+ */
 
-import { isPresetGenericHostname } from "../config/preset-generic-hosts";
+import { prefersOpenShadowPierce } from "../config/preset-generic-hosts";
 
-const MIN_AREA_DEFAULT = 1600;
-const MIN_AREA_PRESET = 1100;
-const MIN_AREA_PRESET_RELAXED = 720;
-const MIN_TEXTAREA_ROWS = 2;
-const MIN_TEXTAREA_HEIGHT = 40;
-const MIN_CONTENTEDITABLE_HEIGHT = 44;
+const ALLOWED_INPUT_TYPES = new Set([
+  "",
+  "text",
+  "search",
+  "email",
+  "url",
+  "tel",
+  "number",
+]);
 
-function visible(el: HTMLElement): boolean {
-  const r = el.getBoundingClientRect();
-  if (r.width < 20 || r.height < 16) return false;
-  const st = window.getComputedStyle(el);
-  if (st.visibility === "hidden" || st.display === "none") return false;
-  if (st.pointerEvents === "none") return false;
-  return true;
+function parsePx(value: string): number {
+  const n = parseFloat(value);
+  return Number.isFinite(n) ? n : 0;
 }
 
 function area(el: HTMLElement): number {
@@ -23,128 +25,214 @@ function area(el: HTMLElement): number {
   return Math.max(0, r.width) * Math.max(0, r.height);
 }
 
-/**
- * 排除真搜索框/密码框。
- * 注意：部分聊天站点的 `<textarea name="search">` 是主输入区，**不能**用 name 误杀。
- */
-function looksLikeSearchOrPassword(el: HTMLElement): boolean {
-  if (el instanceof HTMLInputElement) {
-    const t = (el.type || "").toLowerCase();
-    if (t === "password" || t === "search" || t === "hidden") return true;
-    const id = (el.id || "").toLowerCase();
-    const name = (el.getAttribute("name") || "").toLowerCase();
-    if (id.includes("search") || name.includes("search")) return true;
-  }
+function isHiddenControl(el: HTMLElement): boolean {
+  const r = el.getBoundingClientRect();
+  if (r.width < 2 || r.height < 2) return true;
+  const st = window.getComputedStyle(el);
+  return (
+    st.display === "none" ||
+    st.visibility === "hidden" ||
+    Number.parseFloat(st.opacity) === 0
+  );
+}
 
-  if (el instanceof HTMLTextAreaElement) {
-    const role = (el.getAttribute("role") || "").toLowerCase();
-    if (role === "searchbox") return true;
-    const lab = `${el.getAttribute("aria-label") || ""} ${el.getAttribute("placeholder") || ""}`.toLowerCase();
-    if (
-      (lab.includes("search") && !lab.includes("message")) ||
-      lab.includes("搜索")
-    ) {
-      return true;
-    }
-    return false;
-  }
+function visible(el: HTMLElement): boolean {
+  if (isHiddenControl(el)) return false;
+  const r = el.getBoundingClientRect();
+  const minH = el instanceof HTMLInputElement ? 12 : 16;
+  if (r.width < 20 || r.height < minH) return false;
+  const st = window.getComputedStyle(el);
+  if (st.visibility === "hidden" || st.display === "none") return false;
+  if (st.pointerEvents === "none") return false;
+  return true;
+}
 
-  const role = (el.getAttribute("role") || "").toLowerCase();
-  if (role === "searchbox") return true;
-  const lab = `${el.getAttribute("aria-label") || ""} ${el.getAttribute("placeholder") || ""}`.toLowerCase();
-  if (lab.includes("search") || lab.includes("搜索")) return true;
-  const id = (el.id || "").toLowerCase();
-  const name = (el.getAttribute("name") || "").toLowerCase();
-  if (id.includes("search") || name.includes("search")) return true;
+function inputTypeAllowed(input: HTMLInputElement): boolean {
+  const t = (input.type || "text").toLowerCase();
+  return ALLOWED_INPUT_TYPES.has(t);
+}
+
+function isReadonlyOrDisabled(el: HTMLElement): boolean {
+  if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+    if (el.disabled || el.readOnly) return true;
+  }
+  if (el.getAttribute("aria-disabled") === "true") return true;
+  if (el.getAttribute("aria-readonly") === "true") return true;
+  if (el.isContentEditable) {
+    const ce = (el.getAttribute("contenteditable") || "").toLowerCase();
+    if (ce === "false") return true;
+  }
   return false;
 }
 
-function textareaIsLongText(el: HTMLTextAreaElement, minArea: number): boolean {
-  if (el.disabled || el.readOnly) return false;
-  if (looksLikeSearchOrPassword(el)) return false;
-  if (!visible(el)) return false;
+/** 镜像 textarea / 不可见 input 旁的可视 contenteditable（GitHub Issue 等）。 */
+function findVisibleContenteditablePartner(control: HTMLElement): HTMLElement | null {
+  const shell =
+    control.closest(
+      'form, [role="form"], .comment-form, .CommentBox, [data-testid="issue-body"], [class*="Comment"], [class*="RichText"], [class*="reply"], [class*="Editor"], [class*="editor"]'
+    ) ?? control.parentElement;
+  if (!shell) return null;
 
-  const vlen = el.value.trim().length;
-  const effMin = vlen >= 20 ? Math.min(minArea, 720) : minArea;
-  if (area(el) < effMin) return false;
-
-  const r = el.getBoundingClientRect();
-  const rowsOk = el.rows >= MIN_TEXTAREA_ROWS;
-  const hOk = r.height >= MIN_TEXTAREA_HEIGHT;
-  const scrollRich = el.scrollHeight >= 48;
-  const textLong = vlen >= 36;
-  if (!rowsOk && !hOk && !scrollRich && !textLong) return false;
-  return true;
-}
-
-function contentEditableIsLongText(el: HTMLElement, minArea: number): boolean {
-  if (!el.isContentEditable) return false;
-  const ce = (el.getAttribute("contenteditable") || "").toLowerCase();
-  if (ce === "false") return false;
-  if (el.getAttribute("aria-readonly") === "true") return false;
-  if (looksLikeSearchOrPassword(el)) return false;
-  if (!visible(el)) return false;
-  if (area(el) < minArea) return false;
-  if (el.getBoundingClientRect().height < MIN_CONTENTEDITABLE_HEIGHT) return false;
-  return true;
-}
-
-function score(el: HTMLElement): number {
-  return area(el) + (el.scrollHeight || 0) * 0.5;
-}
-
-function collectCandidatesFromRoot(
-  root: Document | ShadowRoot,
-  minArea: number,
-  candidates: HTMLElement[],
-  pierceShadow: boolean
-): void {
-  for (const el of Array.from(root.querySelectorAll("textarea"))) {
-    if (!(el instanceof HTMLTextAreaElement)) continue;
-    if (textareaIsLongText(el, minArea)) candidates.push(el);
+  for (const node of shell.querySelectorAll(
+    '[contenteditable="true"], [contenteditable=""], [contenteditable="plaintext-only"]'
+  )) {
+    if (!(node instanceof HTMLElement)) continue;
+    if (node === control) continue;
+    if (!node.isContentEditable) continue;
+    if (isReadonlyOrDisabled(node)) continue;
+    if (!visible(node)) continue;
+    return node;
   }
+  return null;
+}
 
-  for (const el of Array.from(root.querySelectorAll("[contenteditable]"))) {
-    if (!(el instanceof HTMLElement)) continue;
-    if (!el.isContentEditable) continue;
-    if (contentEditableIsLongText(el, minArea)) candidates.push(el);
+/** 嵌套 contenteditable 时取含当前焦点的最内层（避免 B 站等外壳顶出空白）。 */
+function focusNestedContenteditableRoot(el: HTMLElement): HTMLElement {
+  if (!el.isContentEditable) return el;
+  let node = el;
+  for (let depth = 0; depth < 12; depth++) {
+    const active = document.activeElement;
+    if (!(active instanceof Node) || !node.contains(active)) break;
+
+    const candidates = [...node.querySelectorAll(
+      '[contenteditable="true"], [contenteditable=""], [contenteditable="plaintext-only"]'
+    )].filter(
+      (c): c is HTMLElement =>
+        c instanceof HTMLElement &&
+        c !== node &&
+        c.isContentEditable &&
+        visible(c) &&
+        (active === c || c.contains(active))
+    );
+    const deeper = candidates.find(
+      (c) => !candidates.some((o) => o !== c && c.contains(o))
+    );
+    if (!deeper) break;
+    node = deeper;
   }
+  return node;
+}
 
-  if (!pierceShadow) return;
-
-  const tree = root instanceof Document ? root.documentElement : root;
-  if (!tree) return;
-  const all = tree.querySelectorAll("*");
-  for (let i = 0; i < all.length; i++) {
-    const el = all[i];
-    if (el instanceof HTMLElement && el.shadowRoot) {
-      collectCandidatesFromRoot(el.shadowRoot, minArea, candidates, true);
+/** 将隐藏控件解析为可见的可编辑根。 */
+export function preferVisibleEditableRoot(el: HTMLElement): HTMLElement {
+  if (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement) {
+    if (isHiddenControl(el) || area(el) < 400) {
+      const partner = findVisibleContenteditablePartner(el);
+      if (partner) return partner;
     }
   }
+  return el;
 }
 
-export type FindLongTextOptions = {
+/** 是否属于可挂 Tier B 浮标的可编辑控件（与是否聚焦无关）。 */
+export function isOptimizableEditable(el: HTMLElement | null): el is HTMLElement {
+  if (!el || !el.isConnected) return false;
+  if (isReadonlyOrDisabled(el)) return false;
+  if (!visible(el)) return false;
+
+  if (el instanceof HTMLTextAreaElement) return true;
+
+  if (el instanceof HTMLInputElement) {
+    return inputTypeAllowed(el);
+  }
+
+  if (el.isContentEditable) {
+    const ce = (el.getAttribute("contenteditable") || "").toLowerCase();
+    if (ce === "false") return false;
+    return true;
+  }
+
+  const role = (el.getAttribute("role") || "").toLowerCase();
+  if (role === "textbox" && el.getAttribute("aria-multiline") === "true") {
+    return true;
+  }
+
+  return false;
+}
+
+const EDITABLE_SELECTOR = [
+  "textarea",
+  'input:not([type=password]):not([type=hidden]):not([type=submit]):not([type=button])',
+  '[contenteditable="true"]',
+  '[contenteditable=""]',
+  '[contenteditable="plaintext-only"]',
+  '[role="textbox"][aria-multiline="true"]',
+].join(", ");
+
+/** 从事件目标或子节点向上解析可编辑根（含 contenteditable 宿主）。 */
+export function resolveOptimizableEditableFromNode(
+  node: EventTarget | null
+): HTMLElement | null {
+  if (!(node instanceof Element)) return null;
+
+  if (node instanceof HTMLTextAreaElement || node instanceof HTMLInputElement) {
+    if (!isOptimizableEditable(node) && !isReadonlyOrDisabled(node)) {
+      const partner = findVisibleContenteditablePartner(node);
+      if (partner && isOptimizableEditable(partner)) return partner;
+    }
+    if (isOptimizableEditable(node)) return preferVisibleEditableRoot(node);
+    return null;
+  }
+
+  if (node instanceof HTMLElement && node.isContentEditable) {
+    if (!isOptimizableEditable(node)) return null;
+    const inner = focusNestedContenteditableRoot(node);
+    return isOptimizableEditable(inner) ? inner : node;
+  }
+
+  const root = node.closest(EDITABLE_SELECTOR);
+  if (!(root instanceof HTMLElement)) return null;
+
+  let resolved = preferVisibleEditableRoot(root);
+  if (resolved.isContentEditable) {
+    resolved = focusNestedContenteditableRoot(resolved);
+  }
+  return isOptimizableEditable(resolved) ? resolved : null;
+}
+
+/** focus 事件：穿透 shadow 的 composedPath，取最贴近焦点的可编辑根。 */
+export function resolveOptimizableEditableFromFocusEvent(
+  event: FocusEvent
+): HTMLElement | null {
+  const direct = resolveOptimizableEditableFromNode(event.target);
+  if (direct) return direct;
+
+  for (const node of event.composedPath()) {
+    const el = resolveOptimizableEditableFromNode(node);
+    if (el) return el;
+  }
+  return null;
+}
+
+export type PierceShadowOptions = {
   pierceShadow?: boolean;
 };
 
-export function findBestLongTextEditable(opts?: FindLongTextOptions): HTMLElement | null {
+/** 预置站扫描 open shadow 内可编辑区（GEN-004 手测用；v2 主路径为 focus）。 */
+export function collectOptimizableEditables(
+  opts?: PierceShadowOptions
+): HTMLElement[] {
   const hostname = typeof location !== "undefined" ? location.hostname : "";
-  const preset = isPresetGenericHostname(hostname);
-  const minArea = preset ? MIN_AREA_PRESET : MIN_AREA_DEFAULT;
-  const pierce = opts?.pierceShadow ?? preset;
+  const pierce = opts?.pierceShadow ?? prefersOpenShadowPierce(hostname);
+  const found: HTMLElement[] = [];
 
-  const candidates: HTMLElement[] = [];
-  collectCandidatesFromRoot(document, minArea, candidates, pierce);
+  const walk = (root: Document | ShadowRoot) => {
+    for (const el of root.querySelectorAll(EDITABLE_SELECTOR)) {
+      if (el instanceof HTMLElement) {
+        const resolved = preferVisibleEditableRoot(el);
+        if (isOptimizableEditable(resolved)) found.push(resolved);
+      }
+    }
+    if (!pierce) return;
+    const tree = root instanceof Document ? root.documentElement : root;
+    if (!tree) return;
+    for (const el of tree.querySelectorAll("*")) {
+      if (el instanceof HTMLElement && el.shadowRoot) {
+        walk(el.shadowRoot);
+      }
+    }
+  };
 
-  if (candidates.length === 0 && preset) {
-    const relaxed: HTMLElement[] = [];
-    collectCandidatesFromRoot(document, MIN_AREA_PRESET_RELAXED, relaxed, pierce);
-    if (relaxed.length === 0) return null;
-    relaxed.sort((a, b) => score(b) - score(a));
-    return relaxed[0] ?? null;
-  }
-
-  if (candidates.length === 0) return null;
-  candidates.sort((a, b) => score(b) - score(a));
-  return candidates[0] ?? null;
+  walk(document);
+  return found;
 }

@@ -16,7 +16,7 @@ import {
   migrateLegacyApiBaseUrlOnce,
 } from "./background/storage-read";
 import { LOCAL_OPTIMIZE_MODE_IDS } from "./presets/builtin-optimize-presets";
-import { syncGenericLongtextContentScript } from "./background/sync-generic-script";
+import { unregisterLegacyGenericContentScript } from "./background/sync-generic-script";
 
 async function originPermissionGranted(urlStr: string): Promise<boolean> {
   try {
@@ -29,18 +29,11 @@ async function originPermissionGranted(urlStr: string): Promise<boolean> {
 
 chrome.runtime.onInstalled.addListener(() => {
   void migrateLegacyApiBaseUrlOnce();
-  void syncGenericLongtextContentScript();
+  void unregisterLegacyGenericContentScript();
 });
 
 chrome.runtime.onStartup.addListener(() => {
-  void syncGenericLongtextContentScript();
-});
-
-chrome.storage.onChanged.addListener((changes, area) => {
-  if (area !== "local") return;
-  if (changes[STORAGE_KEYS.genericHostEnabled]) {
-    void syncGenericLongtextContentScript();
-  }
+  void unregisterLegacyGenericContentScript();
 });
 
 chrome.action.onClicked.addListener(() => {

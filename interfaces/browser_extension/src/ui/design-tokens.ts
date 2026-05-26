@@ -70,8 +70,12 @@ export const FLOATING_MARKER_CSS = `
     background: linear-gradient(145deg, ${BRAND.teal}, ${BRAND.tealLight});
     box-shadow: 0 1px 4px rgba(0,0,0,.28);
     border: 1px solid rgba(255,255,255,.25);
+    opacity: var(--bn-marker-opacity, 0.88);
   }
-  button:hover { filter: brightness(1.07); }
+  button:hover {
+    opacity: 1;
+    filter: brightness(1.07);
+  }
   button:focus-visible {
     outline: 2px solid ${BRAND.tealFocus};
     outline-offset: 2px;

@@ -1,80 +1,25 @@
-import {
-  CHATGPT_URL_MATCHES,
-  PRESET_GENERIC_URL_MATCHES,
-} from "../config/preset-generic-hosts";
-import { STORAGE_KEYS } from "../config/extension-config";
+/**
+ * 迁移：卸载旧版「选项开启后才动态注册」的 generic-longtext 脚本，避免与 manifest 静态注入双跑。
+ */
 
-const GENERIC_SCRIPT_ID = "beforenterGenericLongtext";
+const LEGACY_GENERIC_SCRIPT_ID = "beforenterGenericLongtext";
 
-const EXCLUDE_FROM_ALL_URLS: string[] = [
-  ...CHATGPT_URL_MATCHES,
-  ...PRESET_GENERIC_URL_MATCHES,
-];
+let cleanupChain: Promise<void> = Promise.resolve();
 
-/** 串行化，避免 onInstalled / onStartup / storage 并发触发重复 register */
-let syncChain: Promise<void> = Promise.resolve();
-
-async function runSyncInternal(): Promise<void> {
-  const items = await chrome.storage.local.get(STORAGE_KEYS.genericHostEnabled);
-  const enabled = items[STORAGE_KEYS.genericHostEnabled] === true;
-
+async function runCleanup(): Promise<void> {
   const registered = await chrome.scripting.getRegisteredContentScripts();
-  const hasId = registered.some((s) => s.id === GENERIC_SCRIPT_ID);
-  if (hasId) {
-    try {
-      await chrome.scripting.unregisterContentScripts({ ids: [GENERIC_SCRIPT_ID] });
-    } catch {
-      /* ignore */
-    }
-  }
-
-  if (!enabled) {
-    return;
-  }
-
-  const hasAll = await chrome.permissions.contains({ origins: ["<all_urls>"] });
-  if (!hasAll) {
-    return;
-  }
-
+  if (!registered.some((s) => s.id === LEGACY_GENERIC_SCRIPT_ID)) return;
   try {
-    await chrome.scripting.registerContentScripts([
-      {
-        id: GENERIC_SCRIPT_ID,
-        matches: ["<all_urls>"],
-        excludeMatches: [...EXCLUDE_FROM_ALL_URLS],
-        js: ["generic-longtext.js"],
-        runAt: "document_idle",
-        persistAcrossSessions: true,
-      },
-    ]);
-  } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    if (msg.includes("Duplicate") || msg.includes("already")) {
-      try {
-        await chrome.scripting.unregisterContentScripts({ ids: [GENERIC_SCRIPT_ID] });
-      } catch {
-        /* ignore */
-      }
-      await chrome.scripting.registerContentScripts([
-        {
-          id: GENERIC_SCRIPT_ID,
-          matches: ["<all_urls>"],
-          excludeMatches: [...EXCLUDE_FROM_ALL_URLS],
-          js: ["generic-longtext.js"],
-          runAt: "document_idle",
-          persistAcrossSessions: true,
-        },
-      ]);
-      return;
-    }
-    throw e;
+    await chrome.scripting.unregisterContentScripts({
+      ids: [LEGACY_GENERIC_SCRIPT_ID],
+    });
+  } catch {
+    /* 已卸载或竞态 */
   }
 }
 
-export function syncGenericLongtextContentScript(): Promise<void> {
-  syncChain = syncChain.then(runSyncInternal).catch(() => {
-    /* 静默：权限未授、竞态等不阻断扩展 */
-  });
-  return syncChain;
+/** 扩展安装/启动时调用一次即可 */
+export function unregisterLegacyGenericContentScript(): Promise<void> {
+  cleanupChain = cleanupChain.then(runCleanup).catch(() => {});
+  return cleanupChain;
 }

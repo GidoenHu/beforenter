@@ -41,7 +41,7 @@ export const STORAGE_KEYS = {
   byokBaseUrl: "beforenter.byok.baseUrl",
   byokApiKey: "beforenter.byok.apiKey",
   byokModel: "beforenter.byok.model",
-  /** 启用后动态注册 `<all_urls>` content script（默认关，需用户授予可选权限） */
+  /** `false` = 暂停全网浮标；未设置或 `true` = 开启（manifest 已静态注入） */
   genericHostEnabled: "beforenter.genericHostEnabled",
   /** URL 子串黑名单（JSON string[]）；命中任一则不注入通用宿主 */
   genericHostBlacklist: "beforenter.genericHostBlacklist",

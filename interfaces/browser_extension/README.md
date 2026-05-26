@@ -20,17 +20,16 @@ Chrome：**扩展程序 → 开发者模式 → 加载已解压的扩展程序**
 
 **打开选项页**：点击工具栏上的扩展图标（本扩展**未使用弹出菜单**，点击即打开选项页）；或 `chrome://extensions` → 找到 Beforenter →「扩展程序选项」。建议将图标**固定到工具栏**（拼图图标 → 固定）。**每次在扩展管理页「重新加载」本扩展后，请刷新已打开的 ChatGPT / DeepSeek 等标签页**，否则会出现 `Extension context invalidated`，浮标与整理会异常。在选项页可配置本机 / BYOK、通用长文本宿主开关与黑名单。
 
-**关于 `Extension context invalidated`**：在已开启「通用长文本」并浏览过任意站（如知乎）时，若只重载扩展、**不刷新该站标签页**，控制台可能仍偶发此错误；**不影响已刷新页面的功能**，刷新该页即可。`generic-longtext` 已对异步 `tick` 做 `.catch` 以减轻未处理 Promise 日志。
+**关于 `Extension context invalidated`**：浏览过任意站后，若只重载扩展、**不刷新该站标签页**，控制台可能仍偶发此错误；**刷新该页即可**。`generic-longtext` 已对异步回调做 `.catch` 以减轻未处理 Promise 日志。
 
 ## 权限说明（manifest）
 
 | 权限 / 主机 | 用途 |
 |-------------|------|
 | `storage` | 用户偏好、BYOK 配置（密钥）、浮层位置、模式记忆等 |
-| `scripting` | 在用户开启「通用长文本」并授予 `<all_urls>` 后，**动态注册** `generic-longtext.js`（默认不注册，避免全站静态注入） |
-| `optional_host_permissions: <all_urls>` | 仅当用户在选项页开启通用宿主并同意时授予；用于上述动态脚本 |
-| `host_permissions`（ChatGPT + **Gemini / DeepSeek / Google 翻译** 等 + `127.0.0.1` / `localhost`） | 静态注入 content script；本机 `fetch /api/optimize`；预置站点与 ChatGPT 并列声明以便升级扩展时一次告知 |
-| BYOK 第三方 `origin/*` | **运行时**通过 `chrome.permissions.request` 在选项页保存时申请（依赖已声明的 `optional_host_permissions`，见 211800 §11） |
+| `scripting` | 迁移时卸载旧版动态注册的 content script |
+| `host_permissions: <all_urls>` + `127.0.0.1` / `localhost` | 安装时授予；**静态注入** `generic-longtext.js`（`all_frames: true`）；本机 `fetch /api/optimize` |
+| BYOK 第三方 `origin/*` | 选项页保存时对端点 `origin` 做 `chrome.permissions.request`（`<all_urls>` 通常已覆盖） |
 
 ## 行为说明
 
@@ -39,7 +38,7 @@ Chrome：**扩展程序 → 开发者模式 → 加载已解压的扩展程序**
 | **P0** | 探测 ChatGPT 主输入区。 |
 | **P0+** | **主路径**：在原生 **语音 / 发送** 同一 **flex 工具栏行**内插入 **「B」**。**回退**：解析不到工具栏时，仍用相对输入框的 `fixed` 右下角浮标（`src/ui/fallback-anchor-marker.ts`）。 |
 | **P1** | 点 **B** → **可拖动**磨砂浮层（**不自动请求**）；选 **模式 chip** → 可选「记住」→ **「开始整理」** 才经 `background` 发起整理请求；可改模式再整理；**替换到输入框**；位置与（可选）模式写入 `chrome.storage.local`。 |
-| **P4（通用长文本）** | **ChatGPT**：仍为工具栏「B」+ 回退浮标。**Google 翻译 / Gemini / DeepSeek**：`manifest` 已静态注入 `generic-longtext.js`（**小圆浮标 B**，贴大输入区一角），**不必**先开「全站扫描」；翻译页使用 `all_frames: true` 以覆盖内嵌框架。其它任意网站仍依赖选项里「通用长文本」+ `<all_urls>`。若 DOM 在 **closed shadow** 内则无法挂载（当前仅穿透 open shadow）。 |
+| **P4（全网浮标）** | **ChatGPT**：工具栏「B」+ 回退（`generic-longtext` 在 ChatGPT 域名被 exclude）。**其它站点**：安装后即注入；**聚焦**输入框/回复框/搜索框显示右上圆标 B；选项可 **暂停** 或 **URL 黑名单**。`all_frames: true` 覆盖 iframe 内输入框。closed shadow 仍无法挂载。 |
 
 ### 连接方式（`activeProfile`）
 
@@ -67,7 +66,7 @@ uvicorn interfaces.web.app:app --reload --port 8000
 | `beforenter.activeProfile` | `local` \| `byok`（互斥） |
 | `beforenter.localApiBaseUrl` | 本机 API 根（新）；旧键 `beforenter.apiBaseUrl` 仍可读并由 background 一次性迁移 |
 | `beforenter.byok.baseUrl` / `model` / `apiKey` | BYOK；**密钥仅应由选项页与 background 写入/读取** |
-| `beforenter.genericHostEnabled` | `true` 时注册通用长文本 content script |
+| `beforenter.genericHostEnabled` | `false` 时暂停全网浮标；未设置或 `true` 为开启 |
 | `beforenter.genericHostBlacklist` | JSON 字符串数组：当前页 URL 子串黑名单 |
 | `beforenter.optimizePanelRect` | 浮层位置 |
 | `beforenter.optimizeModes` | 上次勾选的模式 id |

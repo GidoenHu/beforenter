@@ -13,6 +13,10 @@ import {
   isExtensionContextInvalidatedError,
   isExtensionContextValid,
 } from "../extension-context";
+import {
+  readEditablePlainText,
+  writeEditablePlainText,
+} from "../content/editable-text";
 import type {
   BeforenterConnectionInfoResponse,
   BeforenterOptimizeMessage,
@@ -20,26 +24,6 @@ import type {
 } from "../messages";
 
 const PANEL_ID = "beforenter-optimize-panel-host";
-
-function readComposerPlainText(el: HTMLElement): string {
-  if (el instanceof HTMLTextAreaElement) return el.value;
-  return el.innerText?.replace(/\u00a0/g, " ") ?? "";
-}
-
-function writeComposerPlainText(el: HTMLElement, text: string): void {
-  if (el instanceof HTMLTextAreaElement) {
-    el.value = text;
-    el.dispatchEvent(new Event("input", { bubbles: true }));
-    return;
-  }
-  el.focus();
-  const sel = window.getSelection();
-  const range = document.createRange();
-  range.selectNodeContents(el);
-  sel?.removeAllRanges();
-  sel?.addRange(range);
-  document.execCommand("insertText", false, text);
-}
 
 function removePanel(): void {
   document.getElementById(PANEL_ID)?.remove();
@@ -121,10 +105,7 @@ export function openOptimizePanel(composer: HTMLElement): void {
 async function openOptimizePanelAsync(composer: HTMLElement): Promise<void> {
   removePanel();
 
-  const textSnapshot = readComposerPlainText(composer);
-  if (!textSnapshot.trim()) {
-    return;
-  }
+  const textSnapshot = readEditablePlainText(composer);
 
   if (!isExtensionContextValid()) {
     return;
@@ -341,6 +322,9 @@ async function openOptimizePanelAsync(composer: HTMLElement): Promise<void> {
   if (profile === "byok" && !byokReady) {
     runBtn.disabled = true;
     st.textContent = "BYOK 未就绪：无法整理。";
+  } else if (!textSnapshot.trim()) {
+    st.textContent = "输入框为空：请先输入内容，再点「开始整理」。";
+    out.textContent = "（暂无内容）";
   }
 
   const close = () => removePanel();
@@ -350,7 +334,7 @@ async function openOptimizePanelAsync(composer: HTMLElement): Promise<void> {
     if (applyBtn.disabled) return;
     const t = (out.textContent ?? "").trim();
     if (!t || t === "…") return;
-    writeComposerPlainText(composer, t);
+    writeEditablePlainText(composer, t);
     close();
   });
 
@@ -364,6 +348,11 @@ async function openOptimizePanelAsync(composer: HTMLElement): Promise<void> {
 
     if (profile === "byok" && !byokReady) {
       st.textContent = "BYOK 未就绪：请先在选项页完成配置。";
+      return;
+    }
+
+    if (!textSnapshot.trim()) {
+      st.textContent = "请先在输入框中输入要整理的内容。";
       return;
     }
 

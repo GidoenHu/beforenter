@@ -1,23 +1,11 @@
 {
   "manifest_version": 3,
   "name": "Beforenter (MVP)",
-  "version": "0.0.11",
-  "description": "Enter 前整理：ChatGPT 工具栏、可选通用长文本宿主、本机或 BYOK 整理。",
+  "version": "0.0.16",
+  "description": "Enter 前整理：任意网站输入框聚焦浮标、ChatGPT 工具栏、本机或 BYOK 整理。",
   "permissions": ["storage", "scripting"],
-  "optional_host_permissions": ["<all_urls>"],
   "host_permissions": [
-    "https://chatgpt.com/*",
-    "https://*.chatgpt.com/*",
-    "https://chat.openai.com/*",
-    "https://gemini.google.com/*",
-    "https://chat.deepseek.com/*",
-    "https://translate.google.com/*",
-    "https://translate.google.cn/*",
-    "https://translate.google.co.jp/*",
-    "https://translate.google.co.kr/*",
-    "https://translate.google.de/*",
-    "https://translate.google.fr/*",
-    "https://translate.google.com.hk/*",
+    "<all_urls>",
     "http://127.0.0.1/*",
     "http://localhost/*"
   ],
@@ -42,24 +30,15 @@
       "run_at": "document_idle"
     },
     {
-      "matches": [
-        "https://translate.google.com/*",
-        "https://translate.google.cn/*",
-        "https://translate.google.co.jp/*",
-        "https://translate.google.co.kr/*",
-        "https://translate.google.de/*",
-        "https://translate.google.fr/*",
-        "https://translate.google.com.hk/*"
+      "matches": ["<all_urls>"],
+      "excludeMatches": [
+        "https://chatgpt.com/*",
+        "https://*.chatgpt.com/*",
+        "https://chat.openai.com/*"
       ],
       "js": ["generic-longtext.js"],
       "run_at": "document_idle",
       "all_frames": true
-    },
-    {
-      "matches": ["https://gemini.google.com/*", "https://chat.deepseek.com/*"],
-      "js": ["generic-longtext.js"],
-      "run_at": "document_idle",
-      "all_frames": false
     }
   ]
 }
