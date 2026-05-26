@@ -35,6 +35,16 @@
 
 - 浮层已有磨砂与深色倾向；选项页为系统 `color-scheme`。**下一迭代**重点不是「再炫」，而是**统一 token、对齐间距与按钮语义**，避免两页像两个产品。
 
+### 1.4 渐进式披露（UX-005 / UX-006）
+
+| 层级 | 规则 | 实现 |
+|------|------|------|
+| 默认 | 控件 + 一行状态 | 选项：各 section 标题 + 字段；浮层：`route-badge` + 模式 chip |
+| 情境 | 必须处理的异常 | 浮层：`inline-alert`（如 BYOK 未就绪）；选项：P4 一行 `warn-compact` |
+| 按需 | 长说明、键名、调试 | 区块旁 `?` → `help-tip.ts` dialog；页首「使用与调试」收进 `<details>` |
+
+组件：`interfaces/browser_extension/src/ui/help-tip.ts`；选项文案表：`src/options/options-help-copy.ts`。
+
 ---
 
 ## 2. 常见网页 Chatbot 适配与图标和谐
@@ -96,3 +106,5 @@
 | 日期 | 变更 |
 |------|------|
 | 2026-05-23 | 初稿：调性、适配、核心动线三方向 + 与 `docs/project` 跟踪表挂钩。 |
+| 2026-05-23 | **AD-001 / UX-001（部分）**：`toolbar-button-metrics.ts` 量测 send 钮；工具栏 B 用站点色与尺寸；`design-tokens.ts` 统一浮层/回退浮标/选项主色。 |
+| 2026-05-23 | **UX-005 / UX-006**：选项页 `?` + details；浮层徽章与帮助 dialog。 |

@@ -6,6 +6,8 @@ import {
 import { syncGenericLongtextContentScript } from "../background/sync-generic-script";
 import { validateCustomModesArray } from "../presets/custom-mode";
 import { initCustomModesSection } from "./custom-modes-ui";
+import { OPTIONS_HELP_COPY } from "./options-help-copy";
+import { wireOptionsHelpTips } from "../ui/help-tip";
 
 let pendingClearByokKey = false;
 
@@ -19,7 +21,11 @@ function setStatus(text: string, ok?: boolean): void {
   const s = $("status");
   s.textContent = text;
   (s as HTMLElement).style.color =
-    ok === true ? "#0f766e" : ok === false ? "#b91c1c" : "inherit";
+    ok === true
+      ? "var(--bn-status-ok, #0f766e)"
+      : ok === false
+        ? "var(--bn-status-err, #b91c1c)"
+        : "inherit";
 }
 
 const customModesSection = initCustomModesSection({ setStatus });
@@ -176,5 +182,7 @@ $("save").addEventListener("click", () => {
     }
   })();
 });
+
+wireOptionsHelpTips(OPTIONS_HELP_COPY);
 
 void load().catch((e) => setStatus(String(e), false));

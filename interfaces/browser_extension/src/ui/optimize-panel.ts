@@ -7,6 +7,8 @@ import {
 import { LOCAL_OPTIMIZE_MODE_IDS } from "../presets/builtin-optimize-presets";
 import { buildOptimizeModeChips } from "../presets/merge-optimize-catalog";
 import { parseCustomModesFromStorage, type CustomOptimizeMode } from "../presets/custom-mode";
+import { buildOptimizePanelCss } from "./design-tokens";
+import { createHelpButton } from "./help-tip";
 import {
   isExtensionContextInvalidatedError,
   isExtensionContextValid,
@@ -181,95 +183,21 @@ async function openOptimizePanelAsync(composer: HTMLElement): Promise<void> {
 
   const root = host.attachShadow({ mode: "closed" });
   const style = document.createElement("style");
-  style.textContent = `
-    .wrap {
-      font: 14px/1.45 ui-sans-serif, system-ui, sans-serif;
-      color: #e7e5e4;
-      background: rgba(28, 25, 23, 0.62);
-      backdrop-filter: blur(16px) saturate(1.2);
-      -webkit-backdrop-filter: blur(16px) saturate(1.2);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 14px;
-      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      max-height: inherit;
-      box-sizing: border-box;
-    }
-    h2 {
-      margin: 0;
-      font-size: 15px;
-      font-weight: 600;
-      color: #fafaf9;
-      cursor: grab;
-      user-select: none;
-      padding: 4px 2px 8px;
-      border-bottom: 1px solid rgba(255,255,255,.08);
-    }
-    h2:active { cursor: grabbing; }
-    .muted { color: #a8a29e; font-size: 12px; }
-    .modes-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .chip {
-      font: inherit;
-      cursor: pointer;
-      border-radius: 999px;
-      padding: 6px 12px;
-      border: 1px solid rgba(255,255,255,.15);
-      background: rgba(68, 64, 60, 0.45);
-      color: #e7e5e4;
-    }
-    .chip[aria-pressed="true"] {
-      border-color: rgba(45, 212, 191, 0.65);
-      background: rgba(15, 118, 110, 0.45);
-      color: #ecfdf5;
-    }
-    .remember {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 12px;
-      color: #a8a29e;
-      user-select: none;
-    }
-    .remember input { cursor: pointer; }
-    .box {
-      background: rgba(41, 37, 36, 0.55);
-      border-radius: 8px;
-      padding: 8px;
-      white-space: pre-wrap;
-      word-break: break-word;
-      overflow: auto;
-      max-height: 28vh;
-      border: 1px solid rgba(255,255,255,.06);
-      min-height: 2.5em;
-    }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-    button.action {
-      font: inherit;
-      cursor: pointer;
-      border-radius: 8px;
-      padding: 8px 12px;
-      border: 1px solid rgba(255,255,255,.12);
-      background: rgba(68, 64, 60, 0.75);
-      color: #fafaf9;
-    }
-    button.primary { background: rgba(15, 118, 110, 0.92); border-color: rgba(13, 148, 136, 0.9); }
-    button:disabled { opacity: .55; cursor: not-allowed; }
-    code { font-size: 11px; background: rgba(0,0,0,.2); padding: 1px 4px; border-radius: 4px; }
-  `;
+  style.textContent = buildOptimizePanelCss();
 
   const wrap = document.createElement("div");
   wrap.className = "wrap";
   wrap.innerHTML = `
-    <h2 class="drag-handle">Beforenter · 整理</h2>
-    <div class="muted" id="profile-hint"></div>
-    <div class="muted" id="route-desc"></div>
+    <div class="panel-head">
+      <h2 class="drag-handle">Beforenter · 整理</h2>
+      <span class="route-badge" id="route-badge"></span>
+      <span id="panel-help-slot"></span>
+    </div>
+    <div class="inline-alert" id="route-alert" hidden></div>
     <div class="muted" style="margin-bottom:2px">整理模式</div>
     <div class="modes-row" id="modes-row"></div>
-    <label class="remember"><input type="checkbox" id="remember" />记住本次所选模式（写入本机扩展存储）</label>
-    <div class="muted" id="st">就绪。</div>
+    <label class="remember"><input type="checkbox" id="remember" />记住所选模式</label>
+    <div class="muted" id="st">就绪</div>
     <div>
       <div class="muted" style="margin-bottom:4px">整理后预览</div>
       <div class="box" id="out">（尚未请求）</div>
@@ -282,18 +210,34 @@ async function openOptimizePanelAsync(composer: HTMLElement): Promise<void> {
   `;
   root.append(style, wrap);
 
-  const profileHint = wrap.querySelector("#profile-hint") as HTMLElement;
-  const routeDesc = wrap.querySelector("#route-desc") as HTMLElement;
-  const idleNote = "打开后<strong>不会</strong>自动请求；请选择模式后点「开始整理」。";
+  const routeBadge = wrap.querySelector("#route-badge") as HTMLElement;
+  const routeAlert = wrap.querySelector("#route-alert") as HTMLElement;
+  const helpSlot = wrap.querySelector("#panel-help-slot") as HTMLElement;
+
+  const panelHelpBody =
+    profile === "byok"
+      ? `<p>打开浮层<strong>不会</strong>自动请求。选好模式后点「开始整理」。</p>
+         <p>请求走 OpenAI 兼容 <code>/chat/completions</code>；密钥仅由扩展后台读取，页面脚本不接触 API Key。</p>
+         <p>自定义整理模式按你在选项页配置的模板拼装；与内置 mode 同 id 时覆盖内置。</p>`
+      : `<p>打开浮层<strong>不会</strong>自动请求。选好模式后点「开始整理」。</p>
+         <p>请求发往本机 <code>/api/optimize</code>（需已启动 uvicorn）。引擎与密钥在 Python <code>config.yaml</code>，扩展不持有。</p>
+         <p>本机路径仅使用内置 mode id（如 clarity / concise）；自定义 mode 仅在 BYOK 下生效。</p>`;
+
+  helpSlot.appendChild(
+    createHelpButton("整理说明", "Beforenter · 整理", panelHelpBody)
+  );
+
   if (profile === "byok") {
-    profileHint.innerHTML = `当前连接：<strong>BYOK</strong>（OpenAI 兼容 <code>/chat/completions</code>）。${idleNote}`;
-    routeDesc.innerHTML = byokReady
-      ? "仅在点击「开始整理」后由扩展后台携带密钥请求第三方；页面脚本不读取 API Key。"
-      : '<span style="color:#fbbf24">BYOK 未就绪：请打开扩展<strong>选项页</strong>填写 Base URL、Model 与 API Key，并授予该端点主机权限。</span>';
+    routeBadge.textContent = byokReady ? "BYOK · 就绪" : "BYOK · 未就绪";
+    routeBadge.classList.toggle("warn", !byokReady);
+    if (!byokReady) {
+      routeAlert.hidden = false;
+      routeAlert.textContent =
+        "请打开扩展选项页完成 BYOK 配置并授予端点权限，然后再点「开始整理」。";
+    }
   } else {
-    profileHint.innerHTML = `当前连接：<strong>本机</strong>（<code>/api/optimize</code>，需已启动 uvicorn）。${idleNote}`;
-    routeDesc.textContent =
-      "请求发往本机 API；LLM 与引擎密钥仍在 Python 进程的 config.yaml（扩展不持有）。自定义整理模式仅在 BYOK 下按模板生效；本机路径只会使用内置 id（clarity / concise）。";
+    routeBadge.textContent = "本机 API";
+    routeBadge.classList.remove("warn");
   }
 
   const modesRow = wrap.querySelector("#modes-row") as HTMLElement;
@@ -325,7 +269,7 @@ async function openOptimizePanelAsync(composer: HTMLElement): Promise<void> {
       .map((c) => c.dataset.mode)
       .filter((m): m is string => typeof m === "string" && m.length > 0);
 
-  const dragHandle = wrap.querySelector("h2.drag-handle") as HTMLElement;
+  const dragHandle = wrap.querySelector(".panel-head h2.drag-handle") as HTMLElement;
   let drag = false;
   let sx = 0;
   let sy = 0;
@@ -459,7 +403,7 @@ async function openOptimizePanelAsync(composer: HTMLElement): Promise<void> {
           runBtn.disabled = false;
           return;
         }
-        st.textContent = "完成。可预览后替换；也可改模式再点「开始整理」。";
+        st.textContent = "完成。可「替换到输入框」，或改模式后再整理。";
         out.textContent = res.optimized;
         applyBtn.disabled = false;
         runBtn.disabled = false;

@@ -88,7 +88,7 @@ export function initCustomModesSection(deps: {
       const empty = document.createElement("div");
       empty.className = "cm-empty";
       empty.innerHTML =
-        "<p><strong>暂无自定义模式</strong></p><p>点击下方「添加模式」或「载入示例」开始；仅 BYOK 路径会使用此处模板，本机 <code>/api/optimize</code> 仍只认 Python 已配置的 mode id。</p>";
+        "<p><strong>暂无自定义模式</strong></p><p>点「添加模式」或「载入示例」；说明见本区标题旁 ?</p>";
       listEl.appendChild(empty);
       return;
     }

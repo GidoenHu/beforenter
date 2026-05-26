@@ -1,31 +1,17 @@
+import {
+  FLOATING_MARKER_CSS,
+  FLOATING_MARKER_SIZE_PX,
+} from "./design-tokens";
+
 const HOST_ID = "beforenter-composer-marker-host";
-const SIZE = 28;
+const SIZE = FLOATING_MARKER_SIZE_PX;
 const PAD = 10;
 
 function mountShadow(host: HTMLElement): ShadowRoot {
   if (host.shadowRoot) return host.shadowRoot;
   const root = host.attachShadow({ mode: "closed" });
   const style = document.createElement("style");
-  style.textContent = `
-    button {
-      all: unset;
-      box-sizing: border-box;
-      width: ${SIZE}px;
-      height: ${SIZE}px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      font: 700 11px/1 ui-sans-serif, system-ui, sans-serif;
-      color: #ecfdf5;
-      background: linear-gradient(145deg, #0f766e, #14b8a6);
-      box-shadow: 0 1px 4px rgba(0,0,0,.28);
-      border: 1px solid rgba(255,255,255,.25);
-    }
-    button:hover { filter: brightness(1.07); }
-    button:focus-visible { outline: 2px solid #5eead4; outline-offset: 2px; }
-  `;
+  style.textContent = FLOATING_MARKER_CSS;
   const btn = document.createElement("button");
   btn.type = "button";
   btn.setAttribute("aria-label", "Beforenter：整理当前输入");

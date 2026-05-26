@@ -9,6 +9,11 @@
         color-scheme: light dark;
         font-family: ui-sans-serif, system-ui, sans-serif;
         line-height: 1.45;
+        /* 与 src/ui/design-tokens.ts 对齐 */
+        --bn-brand: #0d9488;
+        --bn-brand-fg: #ecfdf5;
+        --bn-status-ok: #0f766e;
+        --bn-status-err: #b91c1c;
       }
       body {
         max-width: 640px;
@@ -75,6 +80,74 @@
         opacity: 0.82;
         margin: 6px 0 0;
       }
+      .lede {
+        font-size: 13px;
+        margin: 0 0 16px;
+        opacity: 0.9;
+      }
+      .section-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 28px 0 10px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid color-mix(in srgb, CanvasText 12%, transparent);
+      }
+      .section-head h2 {
+        margin: 0;
+        flex: 1 1 auto;
+        font-size: 1rem;
+        border: none;
+        padding: 0;
+      }
+      .help-btn {
+        all: unset;
+        box-sizing: border-box;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.25rem;
+        height: 1.25rem;
+        border-radius: 999px;
+        font: 600 11px/1 ui-sans-serif, system-ui, sans-serif;
+        cursor: pointer;
+        opacity: 0.72;
+        border: 1px solid color-mix(in srgb, CanvasText 22%, transparent);
+        background: color-mix(in srgb, CanvasText 6%, transparent);
+        flex-shrink: 0;
+      }
+      .help-btn:hover { opacity: 1; }
+      .help-btn:focus-visible {
+        outline: 2px solid var(--bn-brand);
+        outline-offset: 2px;
+        opacity: 1;
+      }
+      details.page-help {
+        margin: 0 0 20px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid color-mix(in srgb, CanvasText 12%, transparent);
+        font-size: 12px;
+      }
+      details.page-help summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      details.page-help .help-body {
+        margin-top: 10px;
+        opacity: 0.88;
+      }
+      details.page-help .help-body p {
+        margin: 0 0 8px;
+      }
+      .warn-compact {
+        font-size: 12px;
+        color: #b45309;
+        background: color-mix(in srgb, #fbbf24 18%, transparent);
+        padding: 8px 10px;
+        border-radius: 8px;
+        margin: 8px 0;
+      }
       #status {
         margin-top: 12px;
         font-size: 13px;
@@ -83,9 +156,9 @@
         font: inherit;
         padding: 10px 16px;
         border-radius: 10px;
-        border: 1px solid color-mix(in srgb, CanvasText 20%, transparent);
-        background: color-mix(in srgb, #0d9488 85%, Canvas);
-        color: #ecfdf5;
+        border: 1px solid color-mix(in srgb, var(--bn-brand) 40%, transparent);
+        background: color-mix(in srgb, var(--bn-brand) 85%, Canvas);
+        color: var(--bn-brand-fg);
         cursor: pointer;
       }
       button.primary:disabled {
@@ -237,74 +310,69 @@
     </style>
   </head>
   <body>
-    <h1>Beforenter（MVP-B）选项</h1>
-    <p class="muted">
-      <strong>怎么打开本页：</strong>点击浏览器工具栏上的本扩展图标（无弹出菜单时即会打开此选项页）；或在
-      <code>chrome://extensions</code> 中找到 Beforenter →「扩展程序选项」。
-    </p>
-    <p class="muted">
-      <strong>开发调试：</strong>在 <code>chrome://extensions</code> 里「重新加载」扩展后，已打开的网页里的旧 content
-      script 会失效；请<strong>刷新该标签页</strong>（或关掉重开）再测浮标与整理。若控制台出现「Extension context
-      invalidated」，即属此类，刷新即可。
-    </p>
-    <p class="muted">
-      <strong>入口长什么样：</strong>ChatGPT 上为工具栏里的「B」；Google 翻译 / Gemini / DeepSeek 等为输入框附近的<strong>小圆浮标
-      B</strong>（回退样式，与原生工具栏并列的适配仅 ChatGPT）。若仍看不到，可先<strong>刷新页面</strong>（扩展重载后必须刷新），并尽量在输入框内多打一些字以便识别。
-    </p>
-    <p class="muted">
-      密钥（BYOK）仅保存在本机扩展存储并由后台页用于网络请求；页面脚本不可读取。详见设计稿 211800。
-    </p>
+    <h1>Beforenter 选项</h1>
+    <p class="lede muted">配置整理请求路径与可选功能。修改后点页面底部「保存」。</p>
 
-    <h2>连接方式（互斥）</h2>
+    <details class="page-help">
+      <summary>使用与调试说明</summary>
+      <div class="help-body">
+        <p><strong>打开本页：</strong>点击工具栏扩展图标，或在 <code>chrome://extensions</code> → Beforenter →「扩展程序选项」。</p>
+        <p><strong>入口：</strong>ChatGPT 为工具栏「B」；翻译 / Gemini / DeepSeek 等为小圆浮标（与原生工具栏并列目前以 ChatGPT 为主）。</p>
+        <p><strong>重载扩展后</strong>须刷新已打开的标签页，否则可能出现 Extension context invalidated。</p>
+        <p><strong>隐私：</strong>BYOK 密钥仅存本机扩展存储，由后台页发起请求；页面脚本不读取。</p>
+      </div>
+    </details>
+
+    <div class="section-head">
+      <h2>连接方式</h2>
+      <button type="button" class="help-btn" data-help-id="profile" aria-label="连接方式说明">?</button>
+    </div>
     <fieldset>
       <legend>整理请求走哪条路</legend>
       <div class="row">
-        <label><input type="radio" name="profile" value="local" /> 本机 BeforEnter（<code>/api/optimize</code>）</label>
+        <label><input type="radio" name="profile" value="local" /> 本机（<code>/api/optimize</code>）</label>
       </div>
       <div class="row">
-        <label><input type="radio" name="profile" value="byok" /> BYOK 直连（OpenAI 兼容 <code>/chat/completions</code>）</label>
+        <label><input type="radio" name="profile" value="byok" /> BYOK（<code>/chat/completions</code>）</label>
       </div>
     </fieldset>
 
-    <h2>本机 API</h2>
-    <label class="block" for="localBase">本机 API 根地址</label>
+    <div class="section-head">
+      <h2>本机 API</h2>
+      <button type="button" class="help-btn" data-help-id="local" aria-label="本机 API 说明">?</button>
+    </div>
+    <label class="block" for="localBase">API 根地址</label>
     <input id="localBase" type="text" spellcheck="false" autocomplete="off" />
-    <p class="muted">写入 <code>beforenter.localApiBaseUrl</code>；旧键 <code>beforenter.apiBaseUrl</code> 仍会被读取迁移。</p>
 
-    <h2>BYOK</h2>
-    <label class="block" for="byokBase">Base URL（含版本路径，如 <code>https://api.openai.com/v1</code>）</label>
-    <input id="byokBase" type="text" spellcheck="false" autocomplete="off" />
+    <div class="section-head">
+      <h2>BYOK</h2>
+      <button type="button" class="help-btn" data-help-id="byok" aria-label="BYOK 说明">?</button>
+    </div>
+    <label class="block" for="byokBase">Base URL</label>
+    <input id="byokBase" type="text" spellcheck="false" autocomplete="off" placeholder="https://api.openai.com/v1" />
     <label class="block" for="byokModel">Model</label>
     <input id="byokModel" type="text" spellcheck="false" autocomplete="off" />
     <label class="block" for="byokKey">API Key</label>
     <input id="byokKey" type="password" spellcheck="false" autocomplete="off" />
-    <p class="muted">保存时若填写新密钥会覆盖旧值；点「清除 BYOK 密钥」后保存可删除已存密钥。</p>
     <div class="row" style="margin-top: 10px">
-      <button type="button" id="clearByokKey">清除 BYOK 密钥（下次保存生效）</button>
+      <button type="button" id="clearByokKey">清除已存密钥</button>
     </div>
 
-    <h2>通用长文本宿主（P4）</h2>
-    <p class="muted" style="margin-bottom: 10px">
-      <strong>已内置静态支持</strong>（无需开下面开关）：Google 翻译、Gemini、DeepSeek 等域名已在 manifest
-      中注入脚本；开关仅用于「任意其它网站」并需 <code>&lt;all_urls&gt;</code> 权限。
-    </p>
-    <div class="warn">
-      开启后将请求「<strong>&lt;all_urls&gt;</strong>」可选主机权限，并在未适配站点上注入脚本以启发式扫描大文本框；可能影响性能。仅挂载回退浮标，<strong>无点击不会请求
-      LLM</strong>。
+    <div class="section-head">
+      <h2>通用长文本宿主</h2>
+      <button type="button" class="help-btn" data-help-id="generic" aria-label="通用宿主说明">?</button>
     </div>
+    <p class="warn-compact">开启「全站扫描」将请求 <code>&lt;all_urls&gt;</code> 权限，可能影响性能。</p>
     <div class="row">
       <label><input type="checkbox" id="genericOn" /> 启用通用长文本探测</label>
     </div>
-    <label class="block" for="blacklist">URL 黑名单（子串，每行一条）</label>
+    <label class="block" for="blacklist">URL 黑名单（每行一条子串）</label>
     <textarea id="blacklist" placeholder="例如：&#10;https://bank.example/&#10;mail.google.com"></textarea>
-    <p class="muted">当前页 URL 命中任一行子串时不注入浮标。</p>
 
-    <h2>自定义整理模式（BYOK）</h2>
-    <p class="muted">
-      以下列表对应存储键 <code>beforenter.customModes</code>（JSON 数组）。仅 <strong>BYOK</strong> 路径会按模板拼装请求；本机
-      <code>/api/optimize</code> 仍只认 Python 侧已配置的 mode id。与内置 id 重名则覆盖内置（浮层 chip 会标注）。交互与数据流见仓库设计稿
-      <code>docs/designs/202605221200-browser-extension-custom-modes-options-ui.md</code>。
-    </p>
+    <div class="section-head">
+      <h2>自定义整理模式</h2>
+      <button type="button" class="help-btn" data-help-id="customModes" aria-label="自定义模式说明">?</button>
+    </div>
     <p id="customModesCount" class="cm-count">已配置 0 条（最多 32 条）</p>
     <div class="row">
       <button type="button" id="customModesAdd">添加模式</button>
