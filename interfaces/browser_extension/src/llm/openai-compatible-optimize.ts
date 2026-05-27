@@ -24,24 +24,25 @@ export async function openAiCompatibleOptimize(input: {
   apiKey: string;
   model: string;
   text: string;
-  modes: string[];
+  modeId: string;
   context: string;
   customModes?: readonly CustomOptimizeMode[];
 }): Promise<{ ok: true; optimized: string } | { ok: false; error: string }> {
   const { system, user, temperature } = buildOpenAiOptimizeMessagesForRequest({
     text: input.text,
-    modes: input.modes,
+    modeId: input.modeId,
     context: input.context,
     customById: customModesToMap(input.customModes ?? []),
   });
   const url = joinUrl(input.baseUrl, "/chat/completions");
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (input.apiKey.trim()) {
+    headers.Authorization = `Bearer ${input.apiKey.trim()}`;
+  }
   try {
     const res = await fetch(url, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${input.apiKey}`,
-      },
+      headers,
       body: JSON.stringify({
         model: input.model,
         temperature,
@@ -54,7 +55,10 @@ export async function openAiCompatibleOptimize(input: {
     const rawText = await res.text();
     if (!res.ok) {
       const snippet = parseOpenAiErrorBody(rawText) || rawText;
-      return { ok: false, error: mapOptimizeHttpStatus(res.status, snippet) };
+      return {
+        ok: false,
+        error: mapOptimizeHttpStatus(res.status, snippet, input.baseUrl),
+      };
     }
     const data = JSON.parse(rawText) as {
       choices?: Array<{ message?: { content?: string } }>;

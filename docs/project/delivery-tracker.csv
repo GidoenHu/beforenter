@@ -1,25 +1,39 @@
 编号,主线,标题,状态,优先级,负责人,备注,关联文档或路径,更新日期
-UX-001,调性与视觉,扩展 UI token（色板/圆角/字阶）与 options/浮层对齐,进行中,P1,待定,design-tokens.ts + options :root + 浮层 buildOptimizePanelCss,docs/designs/202605231100-browser-extension-premium-ux-adapters-and-core-journey.md §1,2026-05-23
-UX-002,调性与视觉,整理浮层：文案层级与错误态「下一步」可读性,进行中,P1,待定,UX-006 已收拢 idle 说明；错误态短句待续,interfaces/browser_extension/src/ui/optimize-panel.ts,2026-05-23
-UX-003,调性与视觉,选项页：分区动线、muted 与主操作对比度复查,完成,P2,待定,并入 UX-005 首版,interfaces/browser_extension/src/options/,2026-05-23
-UX-005,调性与视觉,选项页：分区 + 区块 ? + 页首说明收拢到 details,完成,P0,待定,options.html + options-help-copy + help-tip,interfaces/browser_extension/src/options/,2026-05-23
-UX-006,调性与视觉,浮层：徽章 + ? 帮助，收拢连接/路径长文案,完成,P1,待定,panel-head + route-badge + help-tip,interfaces/browser_extension/src/ui/optimize-panel.ts,2026-05-23
-UX-004,调性与视觉,全站用户可见字符串清单与语气统一,未开始,P2,待定,建立文案表后逐项替换,—,2026-05-23
-AD-001,适配与图标,ChatGPT 工具栏：B 标与原生按钮尺寸/间距量测与修正,完成,P0,待定,toolbar-button-metrics + 随 send 钮 ResizeObserver 同步,interfaces/browser_extension/src/adapters/toolbar-button-metrics.ts,2026-05-23
-AD-002,适配与图标,第二白名单站点工具栏并列策略（Gemini / DeepSeek 等）,未开始,P1,待定,与 manifest matches 协同,docs/designs/202605231100-browser-extension-premium-ux-adapters-and-core-journey.md §2,2026-05-23
-AD-003,适配与图标,通用浮标：对比度、最小可点区域、与 §3.3.1 尺寸钳制一致,未开始,P1,待定,与 GEN-003 联调；231100 §2 Tier B,interfaces/browser_extension/src/ui/,2026-05-26
-AD-004,适配与图标,按站点可选图标资源目录与加载约定,未开始,P2,待定,避免单文件魔法数,interfaces/browser_extension/,2026-05-23
-PD-001,产品与场景,用户情境访谈提纲 + 3～5 人纪要模板,未开始,P1,待定,JTBD 与浮层首屏挂钩,docs/designs/202605231100-browser-extension-premium-ux-adapters-and-core-journey.md §3,2026-05-23
-PD-002,产品与场景,「整理」vs「脱敏」在 UI 上的显性边界（一句人话 + 链接）,未开始,P2,待定,避免叙事打架,191400 / northstar,2026-05-23
-PD-003,产品与场景,多轮 context：浮层是否展示「将传入模型的上下文范围」,未开始,P2,待定,与 build-optimize-messages 行为一致,211800 / optimize-panel,2026-05-23
-PD-004,产品与场景,通用宿主叙事：「发送前整理」覆盖论坛/回复/搜索等（已确认 §7）,未开始,P1,待定,帮助 ? 与选项说明；搜索等场景引导用户自建自定义 mode,docs/designs/202605241000-browser-extension-generic-host-focus-and-broad-input.md §7,2026-05-26
-GEN-001,通用宿主,检测：取消长文本门槛；纳入 search/单行 input；仅排除 password/hidden/disabled 等,完成,P0,待定,isOptimizableEditable + resolve* API,interfaces/browser_extension/src/content/long-text-detector.ts,2026-05-26
-GEN-002,通用宿主,交互：仅 focus 所在输入框显示浮标（单实例 mount/unmount）,完成,P0,待定,focusin/out capture；失焦 teardown,interfaces/browser_extension/src/content/generic-longtext.ts,2026-05-26
-GEN-003,通用宿主,定位：右上锚定 + padding 对齐 + 长文防遮挡（储备/框外回退）,完成,P0,待定,floating-marker-layout + fallback-anchor-marker,interfaces/browser_extension/src/ui/,2026-05-26
-GEN-004,通用宿主,Shadow/iframe：预置站与全站扫描下穿透与手测清单,未开始,P1,待定,B站/GitHub 评论框,long-text-detector pierceShadow,2026-05-24
-GEN-005,通用宿主,与 ChatGPT 路径互斥回归：toolbar 优先、generic 早退,未开始,P1,待定,防双浮标,content/chatgpt.ts + generic-longtext.ts,2026-05-24
-GEN-006,通用宿主,选项页/帮助：说明 Tier B（聚焦即显示含空框、失焦消失、含搜索框）,完成,P2,待定,全网浮标文案 + ? 帮助,options-help-copy,2026-05-26
-UNIV-001,通用宿主,注入：manifest 静态 all_urls + all_frames；移除动态注册门闩,完成,P0,待定,v0.0.14；unregisterLegacy on install,manifest.json + sync-generic-script.ts,2026-05-26
-PM-001,工程管理,交付跟踪表（本 CSV）与 project/README 维护约定,进行中,P0,待定,GitHub 可直接预览 CSV 表格,docs/project/README.md,2026-05-23
-PM-002,工程管理,周期回顾：CSV 状态与 L2 设计稿「实现状态」交叉校验,未开始,P2,待定,发版或里程碑时做,docs/README.md,2026-05-23
-PM-003,工程管理,可选：CI 或脚本校验 CSV 列格式与状态枚举,未开始,P3,待定,防手误,—,2026-05-23
+BYOK-001,BYOK配置,数据模型：多套 endpoint + activeEndpointId + 迁移,完成,P0,待定,presets/byok-endpoint.ts,2026-05-26
+BYOK-002,BYOK配置,选项页：Cursor 式列表 + 启用开关 + 编辑对话框,完成,P0,待定,byok-endpoints-ui.ts,2026-05-26
+BYOK-003,BYOK配置,浮层：下拉切换已启用连接（写 activeEndpointId）,完成,P1,待定,optimize-panel endpoint-select,2026-05-26
+BYOK-004,BYOK配置,导入/导出 JSON（默认脱敏 apiKey）,完成,P1,待定,byok-endpoints-ui export/import,2026-05-26
+BYOK-005,BYOK配置,从本地文件导入,完成,P2,待定,同 BYOK-004 file input,2026-05-26
+BYOK-006,BYOK配置,迁移旧 beforenter.byok.* 单套键,完成,P0,待定,migrateLegacyByokToEndpoints onInstalled,2026-05-26
+BYOK-007,BYOK配置,测试连接（列表/弹窗 → BEFORENTER_TEST_BYOK）,完成,P0,待定,openai-compatible-probe.ts,2026-05-26
+BYOK-008,BYOK配置,整理请求携带 endpointId（消除竞态）,完成,P0,待定,messages + background,2026-05-26
+BYOK-009,BYOK配置,401/403 错误体透传,完成,P0,待定,map-optimize-http-error.ts,2026-05-26
+BYOK-010,BYOK配置,选项页 BYOK UI（开关/测试/清除密钥/Ollama 说明）,完成,P1,待定,byok-endpoints-ui + options.html,2026-05-26
+MODE-001,整理模式,浮层：chip 单选（aria-checked）,完成,P0,待定,optimize-panel.ts,2026-05-26
+MODE-002,整理模式,请求层：单一 modeId；build-optimize-messages 不拼接,完成,P0,待定,messages + build-optimize-messages,2026-05-26
+MODE-003,整理模式,storage optimizeModeId + 迁移 optimizeModes,完成,P1,待定,extension-config resolveStoredOptimizeModeId,2026-05-26
+MODE-004,整理模式,文档 211800 §9 与帮助文案（单选）,未开始,P2,待定,202605261200,2026-05-26
+GEN-004,通用宿主,Shadow/iframe 手测清单,未开始,P1,待定,B站/GitHub,long-text-detector,2026-05-26
+GEN-005,通用宿主,ChatGPT 互斥回归,未开始,P1,待定,chatgpt + generic-longtext,2026-05-26
+AD-002,适配与图标,第二 Chat 站工具栏,未开始,P1,待定,231100 §2,2026-05-23
+AD-003,适配与图标,通用浮标对比度与尺寸,未开始,P1,待定,floating-marker-layout,2026-05-26
+UX-002,调性与视觉,浮层错误态可读性,进行中,P1,待定,optimize-panel,2026-05-26
+UX-001,调性与视觉,UI token 对齐,进行中,P1,待定,design-tokens,2026-05-26
+PD-004,产品与场景,通用宿主叙事,未开始,P1,待定,241000 §7,2026-05-26
+PD-001,产品与场景,用户访谈提纲,未开始,P1,待定,231100,2026-05-23
+PD-003,产品与场景,浮层展示 context 范围,未开始,P2,待定,211800,2026-05-26
+PD-002,产品与场景,整理 vs 脱敏边界,未开始,P2,待定,191400,2026-05-23
+UX-004,调性与视觉,全站文案清单,未开始,P2,待定,—,2026-05-23
+AD-004,适配与图标,图标资源目录,未开始,P2,待定,—,2026-05-23
+PM-002,工程管理,CSV 与设计稿交叉校验,未开始,P2,待定,docs/README,2026-05-23
+PM-003,工程管理,CI 校验 CSV,未开始,P3,待定,—,2026-05-23
+PM-001,工程管理,交付跟踪表维护,进行中,P0,待定,本次 BYOK/MODE,docs/project/,2026-05-26
+GEN-001,通用宿主,检测 API,完成,P0,待定,long-text-detector,2026-05-26
+GEN-002,通用宿主,焦点单实例,完成,P0,待定,generic-longtext,2026-05-26
+GEN-003,通用宿主,定位与 input 读值,完成,P0,待定,v0.0.16,2026-05-26
+GEN-006,通用宿主,选项帮助文案,完成,P2,待定,options-help-copy,2026-05-26
+UNIV-001,通用宿主,all_urls 注入,完成,P0,待定,manifest,2026-05-26
+UX-005,调性与视觉,选项页 ? 与 details,完成,P0,待定,options/,2026-05-23
+UX-006,调性与视觉,浮层徽章与 ?,完成,P1,待定,optimize-panel,2026-05-23
+UX-003,调性与视觉,选项页动线,完成,P2,待定,UX-005,2026-05-23
+AD-001,适配与图标,ChatGPT 工具栏量测,完成,P0,待定,toolbar-button-metrics,2026-05-23

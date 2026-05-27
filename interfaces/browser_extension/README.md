@@ -43,7 +43,7 @@ Chrome：**扩展程序 → 开发者模式 → 加载已解压的扩展程序**
 ### 连接方式（`activeProfile`）
 
 - **本机（`local`）**：后台 `fetch` 用户配置的 API 根下的 **`/api/optimize`**（与现有 Web MVP 一致）；引擎与密钥仍在 Python `config.yaml`。
-- **BYOK（`byok`）**：后台读取 `chrome.storage.local` 中的 Base URL / Model / **API Key**，向 OpenAI 兼容 **`POST …/chat/completions`** 发请求；**content script 不读取密钥**（仅通过 `BEFORENTER_GET_CONNECTION_INFO` 获知是否已配置完整）。内置 prompt 与 `prompts/default.yaml` 的 `optimize_expression` 子集对齐（`src/presets/builtin-optimize-presets.ts`）。
+- **BYOK（`byok`）**：选项页维护**多套连接**（`beforenter.byok.endpoints`）；浮层下拉切换当前连接（`activeEndpointId`）。后台向 OpenAI 兼容 **`POST …/chat/completions`** 发请求；**content script 不读取密钥**。选项页可对每条连接 **测试连通**（`BEFORENTER_TEST_BYOK`）。设计见 [202605261200](../../docs/designs/202605261200-browser-extension-byok-endpoints-and-single-mode.md)。
 
 本机须启动 API，例如：
 
@@ -65,11 +65,11 @@ uvicorn interfaces.web.app:app --reload --port 8000
 |----|------|
 | `beforenter.activeProfile` | `local` \| `byok`（互斥） |
 | `beforenter.localApiBaseUrl` | 本机 API 根（新）；旧键 `beforenter.apiBaseUrl` 仍可读并由 background 一次性迁移 |
-| `beforenter.byok.baseUrl` / `model` / `apiKey` | BYOK；**密钥仅应由选项页与 background 写入/读取** |
+| `beforenter.byok.endpoints` / `beforenter.byok.activeEndpointId` | BYOK 多套连接与当前选用 id；旧单套键迁移后不再写入 |
+| `beforenter.optimizeModeId` | 浮层单选整理模式（旧 `optimizeModes` 数组会迁移首项） |
 | `beforenter.genericHostEnabled` | `false` 时暂停全网浮标；未设置或 `true` 为开启 |
 | `beforenter.genericHostBlacklist` | JSON 字符串数组：当前页 URL 子串黑名单 |
 | `beforenter.optimizePanelRect` | 浮层位置 |
-| `beforenter.optimizeModes` | 上次勾选的模式 id |
 
 默认 API 根为 **`http://127.0.0.1:8000`**（与根目录 README 端口一致）。改端口：选项页「本机 API 根」或旧键 `beforenter.apiBaseUrl`；或改 `extension-config.ts` 后重新 build。
 

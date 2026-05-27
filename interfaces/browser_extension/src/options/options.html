@@ -242,6 +242,215 @@
         font-size: 12px;
         margin-top: 10px;
       }
+      .be-count {
+        font-size: 13px;
+        font-weight: 600;
+        margin: 8px 0;
+      }
+      #byokSearch {
+        width: 100%;
+        margin-bottom: 10px;
+      }
+      #byokEndpointsList {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        margin: 8px 0 12px;
+        border-radius: 10px;
+        border: 1px solid color-mix(in srgb, CanvasText 14%, transparent);
+        overflow: hidden;
+      }
+      .be-empty {
+        padding: 14px;
+        font-size: 13px;
+      }
+      .be-draft-hint {
+        font-size: 12px;
+        opacity: 0.85;
+        margin: 0 0 10px;
+        padding: 8px 10px;
+        border-radius: 8px;
+        background: color-mix(in srgb, var(--bn-brand) 10%, transparent);
+        border: 1px solid color-mix(in srgb, var(--bn-brand) 28%, transparent);
+      }
+      .be-row {
+        display: flex;
+        align-items: stretch;
+        gap: 0;
+        border-bottom: 1px solid color-mix(in srgb, CanvasText 10%, transparent);
+        background: color-mix(in srgb, CanvasText 3%, transparent);
+      }
+      .be-row:last-child {
+        border-bottom: none;
+      }
+      .be-row-active {
+        background: color-mix(in srgb, var(--bn-brand) 14%, transparent);
+        box-shadow: inset 3px 0 0 var(--bn-brand);
+      }
+      .be-row-main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 3px;
+        padding: 11px 12px;
+        border: none;
+        background: transparent;
+        cursor: pointer;
+        text-align: left;
+        font: inherit;
+        color: inherit;
+        min-width: 0;
+      }
+      .be-row-main:hover {
+        background: color-mix(in srgb, CanvasText 6%, transparent);
+      }
+      .be-row-title {
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .be-row-sub {
+        font-size: 11px;
+        opacity: 0.78;
+        font-family: ui-monospace, monospace;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .be-status {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        padding: 2px 7px;
+        border-radius: 999px;
+        margin-top: 2px;
+      }
+      .be-status-ok {
+        color: var(--bn-status-ok);
+        background: color-mix(in srgb, var(--bn-status-ok) 18%, transparent);
+      }
+      .be-status-warn {
+        color: #b45309;
+        background: color-mix(in srgb, #fbbf24 22%, transparent);
+      }
+      .be-row-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 12px 0 4px;
+        flex-shrink: 0;
+      }
+      .be-btn-ghost {
+        font: inherit;
+        font-size: 12px;
+        padding: 5px 10px;
+        border-radius: 8px;
+        cursor: pointer;
+        border: 1px solid color-mix(in srgb, CanvasText 18%, transparent);
+        background: color-mix(in srgb, CanvasText 6%, transparent);
+        color: inherit;
+      }
+      .be-btn-ghost:hover:not(:disabled) {
+        background: color-mix(in srgb, var(--bn-brand) 16%, transparent);
+        border-color: color-mix(in srgb, var(--bn-brand) 40%, transparent);
+      }
+      .be-btn-ghost:disabled {
+        opacity: 0.5;
+        cursor: wait;
+      }
+      .be-switch {
+        position: relative;
+        display: inline-block;
+        width: 44px;
+        height: 24px;
+        flex-shrink: 0;
+        cursor: pointer;
+      }
+      .be-switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+        position: absolute;
+      }
+      .be-switch-slider {
+        position: absolute;
+        inset: 0;
+        border-radius: 999px;
+        background: color-mix(in srgb, CanvasText 22%, transparent);
+        transition: background 0.15s ease;
+      }
+      .be-switch-slider::before {
+        content: "";
+        position: absolute;
+        height: 18px;
+        width: 18px;
+        left: 3px;
+        bottom: 3px;
+        border-radius: 50%;
+        background: Canvas;
+        transition: transform 0.15s ease;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      }
+      .be-switch input:checked + .be-switch-slider {
+        background: var(--bn-brand);
+      }
+      .be-switch input:checked + .be-switch-slider::before {
+        transform: translateX(20px);
+      }
+      .be-switch input:focus-visible + .be-switch-slider {
+        outline: 2px solid var(--bn-brand);
+        outline-offset: 2px;
+      }
+      #byokEditDialog {
+        max-width: min(520px, 96vw);
+        width: 100%;
+        border: none;
+        border-radius: 12px;
+        padding: 0;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      }
+      #byokEditDialog::backdrop {
+        background: rgba(0, 0, 0, 0.45);
+      }
+      .byok-ollama-hint {
+        font-size: 12px;
+        padding: 8px 10px;
+        border-radius: 8px;
+        margin: 0;
+        background: color-mix(in srgb, var(--bn-brand) 10%, transparent);
+        border: 1px solid color-mix(in srgb, var(--bn-brand) 25%, transparent);
+      }
+      .byok-key-row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .byok-key-row input {
+        flex: 1 1 200px;
+        min-width: 0;
+      }
+      .byok-test-result {
+        font-size: 12px;
+        margin: 0;
+        min-height: 1.2em;
+        word-break: break-word;
+      }
+      .byok-test-result.ok {
+        color: var(--bn-status-ok);
+      }
+      .byok-test-result.err {
+        color: var(--bn-status-err);
+      }
+      details.byok-advanced {
+        margin-top: 4px;
+        font-size: 12px;
+      }
+      details.byok-advanced summary {
+        cursor: pointer;
+        opacity: 0.85;
+      }
       .ph-row {
         display: flex;
         flex-wrap: wrap;
@@ -302,10 +511,15 @@
         cursor: pointer;
         border: 1px solid color-mix(in srgb, CanvasText 18%, transparent);
       }
-      #modeEditSave {
-        background: color-mix(in srgb, #0d9488 80%, Canvas);
-        color: #ecfdf5;
-        border-color: color-mix(in srgb, #0f766e 50%, transparent);
+      #modeEditSave,
+      #byokEditSave {
+        background: color-mix(in srgb, var(--bn-brand) 85%, Canvas);
+        color: var(--bn-brand-fg);
+        border-color: color-mix(in srgb, var(--bn-brand) 50%, transparent);
+      }
+      #byokEditTest {
+        margin-right: auto;
+        background: color-mix(in srgb, CanvasText 8%, transparent);
       }
     </style>
   </head>
@@ -345,18 +559,65 @@
     <input id="localBase" type="text" spellcheck="false" autocomplete="off" />
 
     <div class="section-head">
-      <h2>BYOK</h2>
+      <h2>BYOK 连接</h2>
       <button type="button" class="help-btn" data-help-id="byok" aria-label="BYOK 说明">?</button>
     </div>
-    <label class="block" for="byokBase">Base URL</label>
-    <input id="byokBase" type="text" spellcheck="false" autocomplete="off" placeholder="https://api.openai.com/v1" />
-    <label class="block" for="byokModel">Model</label>
-    <input id="byokModel" type="text" spellcheck="false" autocomplete="off" />
-    <label class="block" for="byokKey">API Key</label>
-    <input id="byokKey" type="password" spellcheck="false" autocomplete="off" />
-    <div class="row" style="margin-top: 10px">
-      <button type="button" id="clearByokKey">清除已存密钥</button>
+    <p id="byokEndpointsCount" class="be-count">已配置 0 条连接</p>
+    <p id="byokDraftHint" class="be-draft-hint"></p>
+    <input
+      id="byokSearch"
+      type="search"
+      placeholder="添加或搜索连接…"
+      spellcheck="false"
+      autocomplete="off"
+    />
+    <div id="byokEndpointsList"></div>
+    <div class="row">
+      <button type="button" id="byokEndpointsAdd">添加连接</button>
+      <button type="button" id="byokPresetOllama">+ Ollama</button>
+      <button type="button" id="byokPresetDeepseek">+ DeepSeek</button>
     </div>
+    <div class="row" style="margin-top: 8px">
+      <button type="button" id="byokExport">导出 JSON（脱敏）</button>
+      <button type="button" id="byokImportPick">从文件导入</button>
+      <input type="file" id="byokImportFile" accept="application/json,.json" hidden />
+    </div>
+
+    <dialog id="byokEditDialog" aria-labelledby="byokEditTitle">
+      <div class="mode-edit-head" id="byokEditTitle">编辑 BYOK 连接</div>
+      <div class="mode-edit-body">
+        <p class="muted" style="margin: 0">「确定」仅写入上方列表草稿；扩展生效须点页面底部「保存」。</p>
+        <p id="byokEditError" class="mode-edit-err" role="alert"></p>
+        <label class="block" for="byokEditLabel">名称</label>
+        <input id="byokEditLabel" type="text" spellcheck="false" autocomplete="off" />
+        <label class="block" for="byokEditBase">Base URL</label>
+        <input id="byokEditBase" type="text" spellcheck="false" autocomplete="off" placeholder="https://api.openai.com/v1" />
+        <p id="byokOllamaHint" class="byok-ollama-hint" hidden>
+          本机 Ollama：Base 一般为 <code>http://127.0.0.1:11434/v1</code>，Model 与 <code>ollama list</code> 一致；API Key 可留空。若 Service Worker 报 <strong>403 且无响应体</strong>，请完全退出 Ollama 后设置 <code>OLLAMA_ORIGINS="*"</code> 再启动（扩展来源 CORS）。
+        </p>
+        <label class="block" for="byokEditModel">Model</label>
+        <input id="byokEditModel" type="text" spellcheck="false" autocomplete="off" />
+        <label class="block" for="byokEditKey">API Key</label>
+        <div class="byok-key-row">
+          <input id="byokEditKey" type="password" spellcheck="false" autocomplete="off" />
+          <button type="button" id="byokEditClearKey">清除密钥</button>
+        </div>
+        <label class="row" style="margin-top: 10px">
+          <input type="checkbox" id="byokEditEnabled" checked />
+          在整理浮层中显示（可切换）
+        </label>
+        <details class="byok-advanced">
+          <summary>高级：连接 id</summary>
+          <input id="byokEditId" type="text" spellcheck="false" autocomplete="off" style="margin-top: 8px" />
+        </details>
+        <p id="byokEditTestResult" class="byok-test-result" aria-live="polite"></p>
+      </div>
+      <div class="mode-edit-footer">
+        <button type="button" id="byokEditTest">测试连接</button>
+        <button type="button" id="byokEditCancel">取消</button>
+        <button type="button" class="primary" id="byokEditSave">写入列表</button>
+      </div>
+    </dialog>
 
     <div class="section-head">
       <h2>输入框浮标（全网）</h2>

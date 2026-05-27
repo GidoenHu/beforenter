@@ -125,10 +125,26 @@ export function buildOptimizePanelCss(): string {
       background: ${s.chipBg};
       color: ${s.panelText};
     }
-    .chip[aria-pressed="true"] {
+    .chip[aria-pressed="true"],
+    .chip[aria-checked="true"] {
       border-color: rgba(45, 212, 191, 0.65);
       background: ${s.chipOn};
       color: ${b.onBrand};
+    }
+    .endpoint-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .endpoint-select {
+      font: inherit;
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,.15);
+      background: rgba(41, 37, 36, 0.55);
+      color: ${s.panelText};
     }
     .remember {
       display: flex;

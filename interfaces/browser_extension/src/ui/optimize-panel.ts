@@ -1,8 +1,9 @@
 import {
-  DEFAULT_OPTIMIZE_MODES,
+  DEFAULT_OPTIMIZE_MODE,
   PANEL_DEFAULT_POSITION,
   STORAGE_KEYS,
-  normalizeOptimizeModes,
+  normalizeOptimizeModeId,
+  resolveStoredOptimizeModeId,
 } from "../config/extension-config";
 import { LOCAL_OPTIMIZE_MODE_IDS } from "../presets/builtin-optimize-presets";
 import { buildOptimizeModeChips } from "../presets/merge-optimize-catalog";
@@ -78,20 +79,10 @@ async function savePanelPosition(left: number, top: number): Promise<void> {
   }
 }
 
-function resolveInitialOptimizeModes(
-  stored: unknown,
-  extraAllowedIds: readonly string[]
-): string[] {
-  if (Array.isArray(stored) && stored.every((x) => typeof x === "string")) {
-    return normalizeOptimizeModes(stored as string[], extraAllowedIds);
-  }
-  return normalizeOptimizeModes([...DEFAULT_OPTIMIZE_MODES], extraAllowedIds);
-}
-
-async function saveOptimizeModes(modes: string[]): Promise<void> {
+async function saveOptimizeModeId(modeId: string): Promise<void> {
   try {
     await chrome.storage.local.set({
-      [STORAGE_KEYS.optimizeModes]: modes,
+      [STORAGE_KEYS.optimizeModeId]: modeId,
     });
   } catch {
     /* ignore */
@@ -123,13 +114,15 @@ async function openOptimizePanelAsync(composer: HTMLElement): Promise<void> {
       loadSavedPanelPosition(),
       chrome.storage.local.get([
         STORAGE_KEYS.customModes,
+        STORAGE_KEYS.optimizeModeId,
         STORAGE_KEYS.optimizeModes,
       ]),
     ]);
     conn = connRaw as BeforenterConnectionInfoResponse;
     pos = panelPos;
     customModes = parseCustomModesFromStorage(storageItems[STORAGE_KEYS.customModes]);
-    optimizeModesStored = storageItems[STORAGE_KEYS.optimizeModes];
+    optimizeModesStored =
+      storageItems[STORAGE_KEYS.optimizeModeId] ?? storageItems[STORAGE_KEYS.optimizeModes];
   } catch (e: unknown) {
     if (isExtensionContextInvalidatedError(e) || !isExtensionContextValid()) {
       return;
@@ -138,8 +131,7 @@ async function openOptimizePanelAsync(composer: HTMLElement): Promise<void> {
   }
 
   const extraModeIds = customModes.map((c) => c.id);
-  const initialModes = resolveInitialOptimizeModes(optimizeModesStored, extraModeIds);
-  const initialSet = new Set(initialModes);
+  const initialModeId = resolveStoredOptimizeModeId(optimizeModesStored, extraModeIds);
 
   const profile =
     conn.activeProfile === "byok" || conn.activeProfile === "local"
@@ -175,6 +167,10 @@ async function openOptimizePanelAsync(composer: HTMLElement): Promise<void> {
       <span id="panel-help-slot"></span>
     </div>
     <div class="inline-alert" id="route-alert" hidden></div>
+    <div class="endpoint-row" id="endpoint-row" hidden>
+      <label class="muted" for="endpoint-select">模型连接</label>
+      <select id="endpoint-select" class="endpoint-select"></select>
+    </div>
     <div class="muted" style="margin-bottom:2px">整理模式</div>
     <div class="modes-row" id="modes-row"></div>
     <label class="remember"><input type="checkbox" id="remember" />记住所选模式</label>
@@ -208,13 +204,60 @@ async function openOptimizePanelAsync(composer: HTMLElement): Promise<void> {
     createHelpButton("整理说明", "Beforenter · 整理", panelHelpBody)
   );
 
+  const endpointRow = wrap.querySelector("#endpoint-row") as HTMLElement;
+  const endpointSelect = wrap.querySelector("#endpoint-select") as HTMLSelectElement;
+
+  const refreshByokBadge = (): void => {
+    if (profile !== "byok") return;
+    const id = endpointSelect.value;
+    const ep = conn.panelEndpoints.find((e) => e.id === id);
+    if (!ep) {
+      routeBadge.textContent = "BYOK · 未配置";
+      routeBadge.classList.add("warn");
+      return;
+    }
+    routeBadge.textContent = ep.runnable ? ep.label : `${ep.label} · 未就绪`;
+    routeBadge.classList.toggle("warn", !ep.runnable);
+  };
+
   if (profile === "byok") {
-    routeBadge.textContent = byokReady ? "BYOK · 就绪" : "BYOK · 未就绪";
-    routeBadge.classList.toggle("warn", !byokReady);
+    endpointRow.hidden = false;
+    const enabled = conn.panelEndpoints.filter((e) => e.enabledInPanel);
+    endpointSelect.replaceChildren();
+    if (enabled.length === 0) {
+      const opt = document.createElement("option");
+      opt.value = "";
+      opt.textContent = "请先在选项页添加并启用连接";
+      endpointSelect.append(opt);
+      routeAlert.hidden = false;
+      routeAlert.textContent = "选项页 → BYOK 连接：添加端点并打开「在整理浮层中显示」。";
+    } else {
+      for (const ep of enabled) {
+        const opt = document.createElement("option");
+        opt.value = ep.id;
+        opt.textContent = ep.runnable ? ep.label : `${ep.label}（未就绪）`;
+        endpointSelect.append(opt);
+      }
+      const active =
+        conn.activeEndpointId && enabled.some((e) => e.id === conn.activeEndpointId)
+          ? conn.activeEndpointId
+          : enabled[0].id;
+      endpointSelect.value = active;
+    }
+    endpointSelect.addEventListener("change", () => {
+      const id = endpointSelect.value;
+      if (!id) return;
+      void chrome.storage.local.set({ [STORAGE_KEYS.byokActiveEndpointId]: id }).then(() => {
+        conn.activeEndpointId = id;
+        refreshByokBadge();
+        routeAlert.hidden = true;
+      });
+    });
+    refreshByokBadge();
     if (!byokReady) {
       routeAlert.hidden = false;
       routeAlert.textContent =
-        "请打开扩展选项页完成 BYOK 配置并授予端点权限，然后再点「开始整理」。";
+        "当前连接未就绪：请检查 Base URL、Model 与 API Key（本机 Ollama 可用占位密钥 ollama）。";
     }
   } else {
     routeBadge.textContent = "本机 API";
@@ -227,28 +270,26 @@ async function openOptimizePanelAsync(composer: HTMLElement): Promise<void> {
     chip.type = "button";
     chip.className = "chip";
     chip.dataset.mode = chipDef.id;
-    chip.setAttribute("role", "checkbox");
-    const on = initialSet.has(chipDef.id);
-    chip.setAttribute("aria-pressed", on ? "true" : "false");
+    chip.setAttribute("role", "radio");
+    chip.setAttribute("aria-checked", chipDef.id === initialModeId ? "true" : "false");
     chip.textContent = chipDef.label;
     chip.addEventListener("click", () => {
-      const pressed = chip.getAttribute("aria-pressed") === "true";
-      const next = !pressed;
-      if (!next) {
-        const anyOther = [...modesRow.querySelectorAll<HTMLElement>(".chip")].some(
-          (c) => c !== chip && c.getAttribute("aria-pressed") === "true"
-        );
-        if (!anyOther) return;
+      for (const c of modesRow.querySelectorAll<HTMLElement>(".chip")) {
+        c.setAttribute("aria-checked", "false");
       }
-      chip.setAttribute("aria-pressed", next ? "true" : "false");
+      chip.setAttribute("aria-checked", "true");
     });
     modesRow.appendChild(chip);
   }
 
-  const getSelectedModes = (): string[] =>
-    [...modesRow.querySelectorAll<HTMLElement>('.chip[aria-pressed="true"]')]
-      .map((c) => c.dataset.mode)
-      .filter((m): m is string => typeof m === "string" && m.length > 0);
+  const getSelectedModeId = (): string => {
+    const on = modesRow.querySelector<HTMLElement>('.chip[aria-checked="true"]');
+    const id = on?.dataset.mode;
+    return normalizeOptimizeModeId(
+      typeof id === "string" && id ? id : DEFAULT_OPTIMIZE_MODE,
+      extraModeIds
+    );
+  };
 
   const dragHandle = wrap.querySelector(".panel-head h2.drag-handle") as HTMLElement;
   let drag = false;
@@ -339,14 +380,16 @@ async function openOptimizePanelAsync(composer: HTMLElement): Promise<void> {
   });
 
   const runOptimize = () => {
-    const selected = getSelectedModes();
-    const modes = normalizeOptimizeModes(selected, extraModeIds);
-    const onlyCustomLocal =
-      profile === "local" &&
-      selected.length > 0 &&
-      selected.every((m) => !LOCAL_OPTIMIZE_MODE_IDS.has(m));
+    const modeId = getSelectedModeId();
+    const onlyCustomLocal = profile === "local" && !LOCAL_OPTIMIZE_MODE_IDS.has(modeId);
 
-    if (profile === "byok" && !byokReady) {
+    const epReady =
+      profile !== "byok" ||
+      conn.panelEndpoints.some(
+        (e) => e.id === endpointSelect.value && e.runnable && e.enabledInPanel
+      );
+
+    if (profile === "byok" && !epReady) {
       st.textContent = "BYOK 未就绪：请先在选项页完成配置。";
       return;
     }
@@ -358,7 +401,7 @@ async function openOptimizePanelAsync(composer: HTMLElement): Promise<void> {
 
     void (async () => {
       if (rememberEl.checked) {
-        await saveOptimizeModes(modes);
+        await saveOptimizeModeId(modeId);
       }
 
       st.textContent = onlyCustomLocal
@@ -373,8 +416,10 @@ async function openOptimizePanelAsync(composer: HTMLElement): Promise<void> {
       const msg: BeforenterOptimizeMessage = {
         type: "BEFORENTER_OPTIMIZE",
         text: textSnapshot,
-        modes,
+        modeId,
         context: "",
+        endpointId:
+          profile === "byok" && endpointSelect.value ? endpointSelect.value : undefined,
       };
 
       try {

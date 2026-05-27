@@ -13,10 +13,13 @@ export const OPTIONS_HELP_COPY: Record<string, { title: string; body: string }> 
            <p>存储键 <code>beforenter.localApiBaseUrl</code>；旧键 <code>beforenter.apiBaseUrl</code> 仍会读取并迁移一次。</p>`,
   },
   byok: {
-    title: "BYOK",
-    body: `<p>Base URL 需含版本路径，例如 <code>https://api.openai.com/v1</code>。</p>
-           <p>保存时若填写新 API Key 会覆盖旧值；点「清除 BYOK 密钥」后再保存可删除已存密钥。</p>
-           <p>保存 BYOK 地址时，Chrome 可能提示授予该站点主机权限，需同意后才能请求。</p>`,
+    title: "BYOK 连接",
+    body: `<p>类似 Cursor 的模型列表：在此<strong>管理全部连接</strong>（Ollama、DeepSeek 等 OpenAI 兼容端点）。</p>
+           <p>右侧开关决定是否在<strong>整理浮层</strong>下拉中展示；浮层切换连接会写入当前 active id。</p>
+           <p><strong>测试连接</strong>：列表行或编辑弹窗内可探测 <code>/models</code> 或极简 <code>/chat/completions</code>，无需先打开网页浮层。</p>
+           <p>列表/弹窗「写入列表」≠ 扩展已生效：须点页面底部<strong>保存</strong>。密钥仅存本机；导出默认脱敏。</p>
+           <p>本机 Ollama：<code>http://127.0.0.1:11434/v1</code>，Model 与 <code>ollama list</code> 一致，Key 可留空。</p>
+           <p><strong>403 空响应体</strong>：多为 Ollama 未允许扩展来源。完全退出 Ollama 后设置 <code>OLLAMA_ORIGINS="*"</code>（macOS/Linux 终端 <code>OLLAMA_ORIGINS="*" ollama serve</code>；Windows 系统环境变量后重启）。可查看 <code>~/.ollama/logs/server.log</code>。</p>`,
   },
   generic: {
     title: "输入框浮标（全网）",

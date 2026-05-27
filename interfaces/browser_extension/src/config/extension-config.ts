@@ -6,6 +6,7 @@
 
 export const DEFAULT_API_BASE = "http://127.0.0.1:8000";
 
+export const DEFAULT_OPTIMIZE_MODE = "clarity" as const;
 export const DEFAULT_OPTIMIZE_MODES = ["clarity", "concise"] as const;
 
 /** 与 `prompts/default.yaml` optimize_expression.mode_labels 的 key 对齐；扩展侧展示文案可独立缩短。 */
@@ -21,12 +22,39 @@ export function normalizeOptimizeModes(
   selected: readonly string[],
   extraAllowedIds?: readonly string[]
 ): string[] {
+  const one = normalizeOptimizeModeId(
+    selected[0] ?? DEFAULT_OPTIMIZE_MODE,
+    extraAllowedIds
+  );
+  return [one];
+}
+
+/** 浮层单选：只保留一个合法 mode id */
+export function normalizeOptimizeModeId(
+  modeId: string,
+  extraAllowedIds?: readonly string[]
+): string {
   const allowed = new Set(BUILTIN_CHIP_MODE_IDS);
   for (const id of extraAllowedIds ?? []) {
     if (typeof id === "string" && id.length > 0) allowed.add(id);
   }
-  const out = selected.filter((m) => allowed.has(m));
-  return out.length > 0 ? out : [...DEFAULT_OPTIMIZE_MODES];
+  return allowed.has(modeId) ? modeId : DEFAULT_OPTIMIZE_MODE;
+}
+
+export function resolveStoredOptimizeModeId(
+  stored: unknown,
+  extraAllowedIds?: readonly string[]
+): string {
+  if (typeof stored === "string" && stored.trim()) {
+    return normalizeOptimizeModeId(stored.trim(), extraAllowedIds);
+  }
+  if (Array.isArray(stored)) {
+    const first = stored.find((x) => typeof x === "string" && x.length > 0);
+    if (typeof first === "string") {
+      return normalizeOptimizeModeId(first, extraAllowedIds);
+    }
+  }
+  return DEFAULT_OPTIMIZE_MODE;
 }
 
 /** 整理 LLM 路径：本机 / BYOK 互斥（官方云见 211800，后续再接）。 */
@@ -38,15 +66,22 @@ export const STORAGE_KEYS = {
   apiBaseUrl: "beforenter.apiBaseUrl",
   localApiBaseUrl: "beforenter.localApiBaseUrl",
   activeProfile: "beforenter.activeProfile",
+  /** @deprecated 迁移至 byokEndpoints */
   byokBaseUrl: "beforenter.byok.baseUrl",
+  /** @deprecated */
   byokApiKey: "beforenter.byok.apiKey",
+  /** @deprecated */
   byokModel: "beforenter.byok.model",
+  byokEndpoints: "beforenter.byok.endpoints",
+  byokActiveEndpointId: "beforenter.byok.activeEndpointId",
   /** `false` = 暂停全网浮标；未设置或 `true` = 开启（manifest 已静态注入） */
   genericHostEnabled: "beforenter.genericHostEnabled",
   /** URL 子串黑名单（JSON string[]）；命中任一则不注入通用宿主 */
   genericHostBlacklist: "beforenter.genericHostBlacklist",
   panelRect: "beforenter.optimizePanelRect",
-  /** 上次用于整理的 `modes`（字符串 id 列表） */
+  /** 上次用于整理的单一 mode id */
+  optimizeModeId: "beforenter.optimizeModeId",
+  /** @deprecated 迁移至 optimizeModeId（取数组首项） */
   optimizeModes: "beforenter.optimizeModes",
   /** 用户自定义 optimize mode（JSON 数组，见 211800 附录 A） */
   customModes: "beforenter.customModes",
