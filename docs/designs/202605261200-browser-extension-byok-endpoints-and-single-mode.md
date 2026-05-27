@@ -58,7 +58,11 @@ Storage 键：
 
 ### 本机 Ollama 与 403
 
-扩展后台 fetch 会带 `Origin: chrome-extension://…`。Ollama 默认拒绝跨域，常返回 **403** 且 **空响应体**（非 API Key 问题）。处理：设置 `OLLAMA_ORIGINS="*"` 或 `OLLAMA_ORIGINS=chrome-extension://*` 后重启 Ollama；日志见 `~/.ollama/logs/server.log`。
+扩展后台 fetch 会带 `Origin: chrome-extension://…`。Ollama 默认拒绝跨域，常返回 **403** 且 **空响应体**（非 API Key 问题）。
+
+**扩展侧（v0.0.19+）**：`declarativeNetRequest` 对发往 `127.0.0.1` / `localhost` 的本扩展请求 **移除 Origin**，一般无需用户改环境变量。
+
+**本机兜底**：菜单栏 Ollama **不读** `.zshrc`；若仍 403，需 `launchctl setenv OLLAMA_ORIGINS '*'` 后完全退出再开 Ollama，或终端 `OLLAMA_ORIGINS="*" ollama serve`。日志：`~/.ollama/logs/server.log`。
 
 ---
 
@@ -68,3 +72,4 @@ Storage 键：
 |------|------|
 | 2026-05-26 | 初稿：多套 BYOK + 浮层启用列表 + 单选 mode。 |
 | 2026-05-26 | v0.0.18：测试连接、401 体透传、optimize 带 endpointId、选项页 BYOK UI 打磨。 |
+| 2026-05-27 | v0.0.19：DNR 移除本机 Ollama 请求的 Origin，免配置 OLLAMA_ORIGINS。 |

@@ -19,7 +19,7 @@ export const OPTIONS_HELP_COPY: Record<string, { title: string; body: string }> 
            <p><strong>测试连接</strong>：列表行或编辑弹窗内可探测 <code>/models</code> 或极简 <code>/chat/completions</code>，无需先打开网页浮层。</p>
            <p>列表/弹窗「写入列表」≠ 扩展已生效：须点页面底部<strong>保存</strong>。密钥仅存本机；导出默认脱敏。</p>
            <p>本机 Ollama：<code>http://127.0.0.1:11434/v1</code>，Model 与 <code>ollama list</code> 一致，Key 可留空。</p>
-           <p><strong>403 空响应体</strong>：多为 Ollama 未允许扩展来源。完全退出 Ollama 后设置 <code>OLLAMA_ORIGINS="*"</code>（macOS/Linux 终端 <code>OLLAMA_ORIGINS="*" ollama serve</code>；Windows 系统环境变量后重启）。可查看 <code>~/.ollama/logs/server.log</code>。</p>`,
+           <p><strong>本机 Ollama 403</strong>：v0.0.19 起扩展会自动处理跨域；请重载扩展后再测。若仍失败，菜单栏 Ollama 不读 <code>.zshrc</code>，需 <code>launchctl setenv OLLAMA_ORIGINS '*'</code> 后退出并重启 Ollama。</p>`,
   },
   generic: {
     title: "输入框浮标（全网）",

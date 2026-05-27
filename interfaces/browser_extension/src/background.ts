@@ -28,6 +28,7 @@ import {
 import { LOCAL_OPTIMIZE_MODE_IDS } from "./presets/builtin-optimize-presets";
 import { unregisterLegacyGenericContentScript } from "./background/sync-generic-script";
 import { migrateLegacyByokToEndpoints } from "./presets/byok-endpoint";
+import { registerLocalOllamaCorsBypassRules } from "./background/register-local-ollama-dnr";
 
 async function originPermissionGranted(urlStr: string): Promise<boolean> {
   try {
@@ -43,10 +44,12 @@ chrome.runtime.onInstalled.addListener(() => {
   void migrateLegacyByokToEndpoints();
   void migrateOptimizeModeIdOnce();
   void unregisterLegacyGenericContentScript();
+  void registerLocalOllamaCorsBypassRules();
 });
 
 chrome.runtime.onStartup.addListener(() => {
   void unregisterLegacyGenericContentScript();
+  void registerLocalOllamaCorsBypassRules();
 });
 
 chrome.action.onClicked.addListener(() => {

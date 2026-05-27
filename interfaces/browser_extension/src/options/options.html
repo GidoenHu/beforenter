@@ -593,7 +593,7 @@
         <label class="block" for="byokEditBase">Base URL</label>
         <input id="byokEditBase" type="text" spellcheck="false" autocomplete="off" placeholder="https://api.openai.com/v1" />
         <p id="byokOllamaHint" class="byok-ollama-hint" hidden>
-          本机 Ollama：Base 一般为 <code>http://127.0.0.1:11434/v1</code>，Model 与 <code>ollama list</code> 一致；API Key 可留空。若 Service Worker 报 <strong>403 且无响应体</strong>，请完全退出 Ollama 后设置 <code>OLLAMA_ORIGINS="*"</code> 再启动（扩展来源 CORS）。
+          本机 Ollama：Base 一般为 <code>http://127.0.0.1:11434/v1</code>，Model 与 <code>ollama list</code> 一致；API Key 可留空。扩展会尽量自动处理跨域（v0.0.19+）；仍 403 时请重载扩展，或按帮助「?」配置 OLLAMA_ORIGINS（菜单栏 App 不读 .zshrc）。
         </p>
         <label class="block" for="byokEditModel">Model</label>
         <input id="byokEditModel" type="text" spellcheck="false" autocomplete="off" />

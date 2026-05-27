@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "Beforenter (MVP)",
-  "version": "0.0.18",
+  "version": "0.0.19",
   "description": "Enter 前整理：任意网站输入框聚焦浮标、ChatGPT 工具栏、本机或 BYOK 整理。",
-  "permissions": ["storage", "scripting"],
+  "permissions": ["storage", "scripting", "declarativeNetRequest"],
   "host_permissions": [
     "<all_urls>",
     "http://127.0.0.1/*",
