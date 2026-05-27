@@ -7,6 +7,7 @@
 | [202605191400-browser-extension-enter-before-mvp.md](../../docs/designs/202605191400-browser-extension-enter-before-mvp.md) | MVP-B 总规划、里程碑、合规 |
 | [202605201200-browser-extension-ui-toolbar-config-ddd.md](../../docs/designs/202605201200-browser-extension-ui-toolbar-config-ddd.md) | **DDD**：限界上下文、配置边界、工具栏/浮层行为（agent 先读后改） |
 | [202605211800-browser-extension-remote-llm-byok-and-cloud.md](../../docs/designs/202605211800-browser-extension-remote-llm-byok-and-cloud.md) | **远端 LLM**：BYOK、内置/自定义 mode、官方云代理（开发指南） |
+| [store/README.md](./store/README.md) | **Chrome / Edge 上架**：隐私政策、单一用途、权限说明、文案、打包清单 |
 
 ## 构建与加载
 
@@ -15,6 +16,8 @@ cd interfaces/browser_extension
 npm install
 npm run build
 ```
+
+图标（可选重生成）：`python3 scripts/generate-icons.py` → 输出 `icons/icon-*.png`，`npm run build` 会复制到 `dist/icons/`。
 
 Chrome：**扩展程序 → 开发者模式 → 加载已解压的扩展程序** → 选 **`dist/`**。若 `manifest.json` 变更（权限等），在扩展卡片上点 **重新加载**（更新后若新增 `host_permissions`，Chrome 可能再提示一次站点访问权限，请点允许）。
 
