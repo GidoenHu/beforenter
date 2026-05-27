@@ -1,5 +1,5 @@
 import * as esbuild from "esbuild";
-import { copyFileSync, mkdirSync } from "node:fs";
+import { copyFileSync, cpSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -25,6 +25,7 @@ const build = async () => {
   });
   copyFileSync(join(root, "src/manifest.json"), join(dist, "manifest.json"));
   copyFileSync(join(root, "src/options/options.html"), join(dist, "options.html"));
+  cpSync(join(root, "icons"), join(dist, "icons"), { recursive: true });
   console.log("Built to", dist);
 };
 
@@ -48,6 +49,7 @@ if (watch) {
   await ctx.watch();
   copyFileSync(join(root, "src/manifest.json"), join(dist, "manifest.json"));
   copyFileSync(join(root, "src/options/options.html"), join(dist, "options.html"));
+  cpSync(join(root, "icons"), join(dist, "icons"), { recursive: true });
   console.log("Watching… output", dist);
 } else {
   await build();
