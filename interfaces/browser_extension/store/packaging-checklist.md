@@ -58,3 +58,7 @@ unzip -l ../beforenter-extension-0.0.19.zip | head -20
 
 - `tocheck.txt` or other scratch files  
 - `src/`, `node_modules/`, `.env`, API keys
+
+## 与 monorepo 的关系
+
+上架 zip **仅含 `dist/` 构建产物**（MV3 扩展）。仓库中的 `interfaces/web/`、`core/`、`prompts/` **不会**进入商店包；审核与用户安装后也**看不到**这些源码，除非你在商店描述里主动说明「可选本机完整服务」。

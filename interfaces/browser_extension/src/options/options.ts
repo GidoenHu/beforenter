@@ -1,4 +1,5 @@
 import {
+  DEFAULT_ACTIVE_PROFILE,
   DEFAULT_API_BASE,
   STORAGE_KEYS,
   type ActiveProfile,
@@ -68,7 +69,8 @@ async function load(): Promise<void> {
     STORAGE_KEYS.customModes,
   ]);
 
-  const profile = (items[STORAGE_KEYS.activeProfile] as ActiveProfile | undefined) || "local";
+  const profile = (items[STORAGE_KEYS.activeProfile] as ActiveProfile | undefined) ||
+    DEFAULT_ACTIVE_PROFILE;
   for (const r of Array.from(document.querySelectorAll<HTMLInputElement>('input[name="profile"]'))) {
     r.checked = r.value === profile;
   }
@@ -97,7 +99,7 @@ $("save").addEventListener("click", () => {
   void (async () => {
     const profile = (
       document.querySelector<HTMLInputElement>('input[name="profile"]:checked') || {
-        value: "local",
+        value: DEFAULT_ACTIVE_PROFILE,
       }
     ).value as ActiveProfile;
 

@@ -131,6 +131,43 @@
         border: 1px solid color-mix(in srgb, CanvasText 12%, transparent);
         font-size: 12px;
       }
+      .route-callout {
+        font-size: 13px;
+        line-height: 1.5;
+        margin: 0 0 18px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid color-mix(in srgb, var(--bn-brand) 35%, transparent);
+        background: color-mix(in srgb, var(--bn-brand) 8%, transparent);
+      }
+      .route-callout strong { color: inherit; }
+      .section-advanced {
+        margin-top: 8px;
+        padding-top: 4px;
+        border-top: 1px dashed color-mix(in srgb, CanvasText 14%, transparent);
+      }
+      .section-advanced h2 .tag {
+        font-size: 11px;
+        font-weight: 600;
+        margin-left: 6px;
+        padding: 2px 6px;
+        border-radius: 6px;
+        vertical-align: middle;
+        color: color-mix(in srgb, CanvasText 55%, transparent);
+        border: 1px solid color-mix(in srgb, CanvasText 18%, transparent);
+      }
+      fieldset.profile-fieldset legend .rec {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--bn-brand);
+        margin-left: 4px;
+      }
+      fieldset.profile-fieldset .tag {
+        font-size: 11px;
+        font-weight: 600;
+        margin-left: 4px;
+        opacity: 0.75;
+      }
       details.page-help summary {
         cursor: pointer;
         font-weight: 600;
@@ -527,7 +564,9 @@
   </head>
   <body>
     <h1>Beforenter 选项</h1>
-    <p class="lede muted">配置整理请求路径与可选功能。修改后点页面底部「保存」。</p>
+    <p class="lede muted">
+      推荐用 <strong>BYOK</strong> 连接云端或本机大模型做「发送前整理」；修改后点页面底部「保存」。
+    </p>
 
     <details class="page-help">
       <summary>使用与调试说明</summary>
@@ -535,6 +574,7 @@
         <p><strong>打开本页：</strong>点击工具栏扩展图标，或在 <code>chrome://extensions</code> → Beforenter →「扩展程序选项」。</p>
         <p><strong>入口：</strong>ChatGPT 为工具栏「B」；翻译 / Gemini / DeepSeek 等为小圆浮标（与原生工具栏并列目前以 ChatGPT 为主）。</p>
         <p><strong>重载扩展后</strong>须刷新已打开的标签页，否则可能出现 Extension context invalidated。</p>
+        <p><strong>整理路径：</strong>默认 BYOK（OpenAI 兼容）；本机 API 适合已运行完整 Beforenter Python 服务的用户。</p>
         <p><strong>隐私：</strong>BYOK 密钥仅存本机扩展存储，由后台页发起请求；页面脚本不读取。</p>
       </div>
     </details>
@@ -543,22 +583,34 @@
       <h2>连接方式</h2>
       <button type="button" class="help-btn" data-help-id="profile" aria-label="连接方式说明">?</button>
     </div>
-    <fieldset>
+    <fieldset class="profile-fieldset">
       <legend>整理请求走哪条路</legend>
       <div class="row">
-        <label><input type="radio" name="profile" value="local" /> 本机（<code>/api/optimize</code>）</label>
+        <label
+          ><input type="radio" name="profile" value="byok" checked /> BYOK（<code>/chat/completions</code
+          >）<span class="rec">推荐</span></label
+        >
       </div>
+      <p class="muted" style="margin: 4px 0 10px 1.5rem; font-size: 12px">
+        云端 OpenAI / DeepSeek，或本机 Ollama 等兼容端点；扩展内拼 prompt，无需启动 Python 服务。
+      </p>
       <div class="row">
-        <label><input type="radio" name="profile" value="byok" /> BYOK（<code>/chat/completions</code>）</label>
+        <label
+          ><input type="radio" name="profile" value="local" /> 本机 API（<code>/api/optimize</code>）<span
+            class="tag"
+            >高级</span
+          ></label
+        >
       </div>
+      <p class="muted" style="margin: 4px 0 0 1.5rem; font-size: 12px">
+        需本机运行 Beforenter Web（uvicorn）；与仓库 <code>core/</code> 共用 prompt 与日后检测/脱敏能力。
+      </p>
     </fieldset>
 
-    <div class="section-head">
-      <h2>本机 API</h2>
-      <button type="button" class="help-btn" data-help-id="local" aria-label="本机 API 说明">?</button>
-    </div>
-    <label class="block" for="localBase">API 根地址</label>
-    <input id="localBase" type="text" spellcheck="false" autocomplete="off" />
+    <p class="route-callout">
+      <strong>推荐路径（BYOK）</strong> 覆盖「整理」类需求：选模式 → 请求你配置的模型即可。
+      <strong>本机 API</strong> 留给已部署完整本地 Beforenter、或将来要用多层检测/脱敏的用户；商店安装的扩展<strong>不</strong>附带 Python 服务。
+    </p>
 
     <div class="section-head">
       <h2>BYOK 连接</h2>
@@ -620,6 +672,16 @@
         <button type="button" class="primary" id="byokEditSave">写入列表</button>
       </div>
     </dialog>
+
+    <div class="section-head section-advanced">
+      <h2>本机 API <span class="tag">高级</span></h2>
+      <button type="button" class="help-btn" data-help-id="local" aria-label="本机 API 说明">?</button>
+    </div>
+    <p class="muted" style="margin: 0 0 10px; font-size: 12px">
+      仅在选择「本机 API」时用于整理；与本地 Web MVP 共用 <code>/api/optimize</code>，不由扩展包内置。
+    </p>
+    <label class="block" for="localBase">API 根地址</label>
+    <input id="localBase" type="text" spellcheck="false" autocomplete="off" />
 
     <div class="section-head">
       <h2>输入框浮标（全网）</h2>

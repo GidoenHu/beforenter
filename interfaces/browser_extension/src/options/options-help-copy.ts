@@ -3,20 +3,21 @@
 export const OPTIONS_HELP_COPY: Record<string, { title: string; body: string }> = {
   profile: {
     title: "连接方式",
-    body: `<p><strong>本机</strong>：扩展后台请求你配置的 API 根地址下的 <code>/api/optimize</code>，与本地 Web MVP 一致；LLM 与密钥在 Python <code>config.yaml</code>。</p>
-           <p><strong>BYOK</strong>：扩展后台直连你填写的 OpenAI 兼容 <code>/chat/completions</code>；API Key 仅存本机扩展存储，页面脚本不读取。</p>
-           <p>两种方式互斥，保存后整理浮层会按当前选择发请求。</p>`,
+    body: `<p><strong>BYOK（推荐）</strong>：扩展后台直连你配置的 OpenAI 兼容 <code>/chat/completions</code>（云端或本机 Ollama 等）。整理类 prompt 在扩展内拼装；API Key 仅存本机扩展存储。</p>
+           <p><strong>本机 API（高级）</strong>：请求本机 Beforenter Web 的 <code>/api/optimize</code>，与 Python <code>prompts/</code>、<code>config.yaml</code> 同源；适合已跑 uvicorn、或将来要用检测/脱敏等 <code>core/</code> 能力的用户。</p>
+           <p>两种方式互斥；商店安装的 zip <strong>不包含</strong> Python 服务，选本机路径须自行启动本地项目。</p>`,
   },
   local: {
-    title: "本机 API",
-    body: `<p>默认 <code>http://127.0.0.1:8000</code>。需先在本机启动 uvicorn（见扩展 README）。</p>
+    title: "本机 API（高级）",
+    body: `<p>默认 <code>http://127.0.0.1:8000</code>。须在本机仓库启动，例如 <code>uvicorn interfaces.web.app:app --port 8000</code>（见扩展 README）。</p>
+           <p>整理 mode（clarity / concise 等）由 Python 侧 <code>prompts/default.yaml</code> 解释；扩展只传 mode id。</p>
            <p>存储键 <code>beforenter.localApiBaseUrl</code>；旧键 <code>beforenter.apiBaseUrl</code> 仍会读取并迁移一次。</p>`,
   },
   byok: {
     title: "BYOK 连接",
-    body: `<p>类似 Cursor 的模型列表：在此<strong>管理全部连接</strong>（Ollama、DeepSeek 等 OpenAI 兼容端点）。</p>
-           <p>右侧开关决定是否在<strong>整理浮层</strong>下拉中展示；浮层切换连接会写入当前 active id。</p>
-           <p><strong>测试连接</strong>：列表行或编辑弹窗内可探测 <code>/models</code> 或极简 <code>/chat/completions</code>，无需先打开网页浮层。</p>
+    body: `<p><strong>默认推荐路径</strong>：云端与<strong>本机大模型</strong>均可（Ollama、DeepSeek 等 OpenAI 兼容端点）。</p>
+           <p>类似 Cursor 的模型列表：在此<strong>管理全部连接</strong>。浮层标题栏可切换已启用的连接。</p>
+           <p><strong>测试连接</strong>：列表行或编辑弹窗内可探测 <code>/models</code> 或极简 <code>/chat/completions</code>。</p>
            <p>列表/弹窗「写入列表」≠ 扩展已生效：须点页面底部<strong>保存</strong>。密钥仅存本机；导出默认脱敏。</p>
            <p>本机 Ollama：<code>http://127.0.0.1:11434/v1</code>，Model 与 <code>ollama list</code> 一致，Key 可留空。</p>
            <p><strong>本机 Ollama 403</strong>：v0.0.19 起扩展会自动处理跨域；请重载扩展后再测。若仍失败，菜单栏 Ollama 不读 <code>.zshrc</code>，需 <code>launchctl setenv OLLAMA_ORIGINS '*'</code> 后退出并重启 Ollama。</p>`,

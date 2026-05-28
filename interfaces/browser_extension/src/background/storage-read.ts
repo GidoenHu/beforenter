@@ -1,4 +1,5 @@
 import {
+  DEFAULT_ACTIVE_PROFILE,
   DEFAULT_API_BASE,
   DEFAULT_OPTIMIZE_MODE,
   STORAGE_KEYS,
@@ -59,8 +60,8 @@ export async function migrateOptimizeModeIdOnce(): Promise<void> {
 export async function getActiveProfile(): Promise<ActiveProfile> {
   const items = await chrome.storage.local.get(STORAGE_KEYS.activeProfile);
   const v = items[STORAGE_KEYS.activeProfile];
-  if (v === "byok") return "byok";
-  return "local";
+  if (v === "local" || v === "byok") return v;
+  return DEFAULT_ACTIVE_PROFILE;
 }
 
 export async function getByokEndpoints(): Promise<ByokEndpoint[]> {

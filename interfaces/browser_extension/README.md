@@ -45,8 +45,10 @@ Chrome：**扩展程序 → 开发者模式 → 加载已解压的扩展程序**
 
 ### 连接方式（`activeProfile`）
 
-- **本机（`local`）**：后台 `fetch` 用户配置的 API 根下的 **`/api/optimize`**（与现有 Web MVP 一致）；引擎与密钥仍在 Python `config.yaml`。
-- **BYOK（`byok`）**：选项页维护**多套连接**（`beforenter.byok.endpoints`）；浮层下拉切换当前连接（`activeEndpointId`）。后台向 OpenAI 兼容 **`POST …/chat/completions`** 发请求；**content script 不读取密钥**。本机 Ollama 的 403（CORS）由扩展 **declarativeNetRequest** 去掉 `Origin` 处理（v0.0.19+）。设计见 [202605261200](../../docs/designs/202605261200-browser-extension-byok-endpoints-and-single-mode.md)。
+- **BYOK（`byok`，默认推荐）**：选项页维护**多套连接**（`beforenter.byok.endpoints`）；浮层标题栏切换当前连接（`activeEndpointId`）。后台向 OpenAI 兼容 **`POST …/chat/completions`** 发请求（云端或本机 Ollama 等）；整理 prompt 在扩展内拼装；**content script 不读取密钥**。本机 Ollama 的 403（CORS）由 **declarativeNetRequest** 去掉 `Origin` 处理（v0.0.19+）。
+- **本机 API（`local`，高级）**：后台 `fetch` 用户配置的 API 根下的 **`/api/optimize`**（须自行启动本仓库 Python Web）；与 `core/`、`prompts/` 同源，适合完整本地栈或日后检测/脱敏。引擎与密钥仍在 Python `config.yaml`。
+
+设计见 [202605261200](../../docs/designs/202605261200-browser-extension-byok-endpoints-and-single-mode.md)。
 
 本机须启动 API，例如：
 

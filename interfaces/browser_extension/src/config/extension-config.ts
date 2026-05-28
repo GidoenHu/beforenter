@@ -60,6 +60,9 @@ export function resolveStoredOptimizeModeId(
 /** 整理 LLM 路径：本机 / BYOK 互斥（官方云见 211800，后续再接）。 */
 export type ActiveProfile = "local" | "byok";
 
+/** 新安装或未设置时的默认：BYOK（云端或本机 OpenAI 兼容端点）。 */
+export const DEFAULT_ACTIVE_PROFILE: ActiveProfile = "byok";
+
 /** chrome.storage.local 键名 */
 export const STORAGE_KEYS = {
   /** @deprecated 迁移至 localApiBaseUrl；读取时仍向后兼容 */
