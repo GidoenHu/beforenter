@@ -49,21 +49,6 @@ export const HELP_TIP_BUTTON_CSS = `
     padding: 4px 2px 0;
     border: none;
   }
-  .route-badge {
-    font-size: 11px;
-    font-weight: 600;
-    padding: 3px 8px;
-    border-radius: 999px;
-    border: 1px solid rgba(255,255,255,.14);
-    background: rgba(255,255,255,.06);
-    color: #d6d3d1;
-    white-space: nowrap;
-  }
-  .route-badge.warn {
-    border-color: rgba(251, 191, 36, 0.55);
-    color: #fde68a;
-    background: rgba(251, 191, 36, 0.12);
-  }
   .inline-alert {
     font-size: 12px;
     color: #fde68a;
@@ -113,6 +98,13 @@ export const HELP_DIALOG_CSS = `
 `;
 
 let sharedHelpDialog: HTMLDialogElement | null = null;
+let activeHelpTrigger: HTMLElement | null = null;
+let helpDialogListenersBound = false;
+
+function closeHelpDialog(): void {
+  if (sharedHelpDialog?.open) sharedHelpDialog.close();
+  activeHelpTrigger = null;
+}
 
 function ensureHelpDialog(): HTMLDialogElement {
   if (!document.getElementById("bn-help-dialog-style")) {
@@ -129,19 +121,45 @@ function ensureHelpDialog(): HTMLDialogElement {
     <footer><button type="button" id="bn-help-close">关闭</button></footer>
   `;
   document.body.appendChild(dlg);
-  dlg.querySelector("#bn-help-close")?.addEventListener("click", () => dlg.close());
+  dlg.querySelector("#bn-help-close")?.addEventListener("click", () => closeHelpDialog());
   sharedHelpDialog = dlg;
   return dlg;
 }
 
-export function openHelpDialog(title: string, htmlBody: string): void {
+function bindHelpDialogListenersOnce(dlg: HTMLDialogElement): void {
+  if (helpDialogListenersBound) return;
+  helpDialogListenersBound = true;
+  dlg.addEventListener("click", (e) => {
+    if (e.target === dlg) closeHelpDialog();
+  });
+  dlg.addEventListener("close", () => {
+    activeHelpTrigger = null;
+  });
+}
+
+/** 打开帮助；同一触发器再次调用则关闭。 */
+export function toggleHelpDialog(
+  trigger: HTMLElement,
+  title: string,
+  htmlBody: string
+): void {
   const dlg = ensureHelpDialog();
+  bindHelpDialogListenersOnce(dlg);
+  if (dlg.open && activeHelpTrigger === trigger) {
+    closeHelpDialog();
+    return;
+  }
+  activeHelpTrigger = trigger;
   const body = dlg.querySelector("#bn-help-body") as HTMLElement;
   body.innerHTML = `<h3>${title}</h3>${htmlBody}`;
   if (!dlg.open) dlg.showModal();
 }
 
-export function createHelpButton(ariaLabel: string, title: string, htmlBody: string): HTMLButtonElement {
+export function createHelpButton(
+  ariaLabel: string,
+  title: string,
+  htmlBody: string
+): HTMLButtonElement {
   const btn = document.createElement("button");
   btn.type = "button";
   btn.className = "help-btn";
@@ -150,21 +168,25 @@ export function createHelpButton(ariaLabel: string, title: string, htmlBody: str
   btn.addEventListener("click", (e) => {
     e.preventDefault();
     e.stopPropagation();
-    openHelpDialog(title, htmlBody);
+    toggleHelpDialog(btn, title, htmlBody);
   });
   return btn;
 }
 
 /** 选项页：为带 data-help-id 的按钮绑定文案表 */
-export function wireOptionsHelpTips(copyById: Record<string, { title: string; body: string }>): void {
-  for (const btn of Array.from(document.querySelectorAll<HTMLButtonElement>("button.help-btn[data-help-id]"))) {
+export function wireOptionsHelpTips(
+  copyById: Record<string, { title: string; body: string }>
+): void {
+  for (const btn of Array.from(
+    document.querySelectorAll<HTMLButtonElement>("button.help-btn[data-help-id]")
+  )) {
     const id = btn.dataset.helpId;
     if (!id) continue;
     const copy = copyById[id];
     if (!copy) continue;
     btn.addEventListener("click", (e) => {
       e.preventDefault();
-      openHelpDialog(copy.title, copy.body);
+      toggleHelpDialog(btn, copy.title, copy.body);
     });
   }
 }

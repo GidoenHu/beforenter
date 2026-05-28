@@ -179,15 +179,11 @@ async function openOptimizePanelAsync(composer: HTMLElement): Promise<void> {
   wrap.className = "wrap";
   wrap.innerHTML = `
     <div class="panel-head">
-      <h2 class="drag-handle">Beforenter · 整理</h2>
-      <span class="route-badge" id="route-badge"></span>
+      <h2 class="drag-handle">Beforenter</h2>
+      <span id="route-slot"></span>
       <span id="panel-help-slot"></span>
     </div>
     <div class="inline-alert" id="route-alert" hidden></div>
-    <div class="endpoint-row" id="endpoint-row" hidden>
-      <label class="muted" for="endpoint-select">模型连接</label>
-      <select id="endpoint-select" class="endpoint-select"></select>
-    </div>
     <div class="muted" style="margin-bottom:2px">整理模式</div>
     <div class="modes-row" id="modes-row"></div>
     <label class="remember"><input type="checkbox" id="remember" />记住所选模式</label>
@@ -204,7 +200,6 @@ async function openOptimizePanelAsync(composer: HTMLElement): Promise<void> {
   `;
   root.append(style, wrap);
 
-  const routeBadge = wrap.querySelector("#route-badge") as HTMLElement;
   const routeAlert = wrap.querySelector("#route-alert") as HTMLElement;
   const helpSlot = wrap.querySelector("#panel-help-slot") as HTMLElement;
 
@@ -217,68 +212,131 @@ async function openOptimizePanelAsync(composer: HTMLElement): Promise<void> {
          <p>请求发往本机 <code>/api/optimize</code>（需已启动 uvicorn）。引擎与密钥在 Python <code>config.yaml</code>，扩展不持有。</p>
          <p>本机路径仅使用内置 mode id（如 clarity / concise）；自定义 mode 仅在 BYOK 下生效。</p>`;
 
-  helpSlot.appendChild(
-    createHelpButton("整理说明", "Beforenter · 整理", panelHelpBody)
-  );
+  helpSlot.appendChild(createHelpButton("使用说明", "Beforenter", panelHelpBody));
 
-  const endpointRow = wrap.querySelector("#endpoint-row") as HTMLElement;
-  const endpointSelect = wrap.querySelector("#endpoint-select") as HTMLSelectElement;
+  const routeSlot = wrap.querySelector("#route-slot") as HTMLElement;
+  let selectedEndpointId = "";
 
-  const refreshByokBadge = (): void => {
+  const getSelectedEndpointId = (): string => selectedEndpointId;
+
+  const refreshRoutePickerUi = (): void => {
     if (profile !== "byok") return;
-    const id = endpointSelect.value;
-    const ep = conn.panelEndpoints.find((e) => e.id === id);
+    const ep = conn.panelEndpoints.find((e) => e.id === selectedEndpointId);
+    const labelEl = wrap.querySelector("#route-picker-label") as HTMLElement | null;
+    const picker = wrap.querySelector(".route-picker") as HTMLDetailsElement | null;
+    if (!labelEl || !picker) return;
     if (!ep) {
-      routeBadge.textContent = "BYOK · 未配置";
-      routeBadge.classList.add("warn");
+      labelEl.textContent = "BYOK · 未配置";
+      picker.classList.add("warn");
       return;
     }
-    routeBadge.textContent = ep.runnable ? ep.label : `${ep.label} · 未就绪`;
-    routeBadge.classList.toggle("warn", !ep.runnable);
+    labelEl.textContent = ep.runnable ? ep.label : `${ep.label} · 未就绪`;
+    picker.classList.toggle("warn", !ep.runnable);
+    for (const item of wrap.querySelectorAll<HTMLButtonElement>(".route-picker-item")) {
+      item.setAttribute("aria-selected", item.dataset.endpointId === selectedEndpointId ? "true" : "false");
+    }
+  };
+
+  const selectEndpoint = (id: string): void => {
+    if (!id || id === selectedEndpointId) {
+      const picker = wrap.querySelector(".route-picker") as HTMLDetailsElement | null;
+      if (picker) picker.open = false;
+      return;
+    }
+    selectedEndpointId = id;
+    void chrome.storage.local.set({ [STORAGE_KEYS.byokActiveEndpointId]: id }).then(() => {
+      conn.activeEndpointId = id;
+      refreshRoutePickerUi();
+      routeAlert.hidden = true;
+    });
+    const picker = wrap.querySelector(".route-picker") as HTMLDetailsElement | null;
+    if (picker) picker.open = false;
+  };
+
+  const bindRoutePickerOutsideClose = (picker: HTMLDetailsElement): void => {
+    picker.addEventListener("toggle", () => {
+      if (!picker.open) return;
+      const onPointerDown = (e: PointerEvent) => {
+        const path = e.composedPath();
+        if (path.includes(picker)) return;
+        picker.open = false;
+        window.removeEventListener("pointerdown", onPointerDown, true);
+      };
+      requestAnimationFrame(() => {
+        window.addEventListener("pointerdown", onPointerDown, true);
+      });
+    });
   };
 
   if (profile === "byok") {
-    endpointRow.hidden = false;
     const enabled = conn.panelEndpoints.filter((e) => e.enabledInPanel);
-    endpointSelect.replaceChildren();
     if (enabled.length === 0) {
-      const opt = document.createElement("option");
-      opt.value = "";
-      opt.textContent = "请先在选项页添加并启用连接";
-      endpointSelect.append(opt);
+      const badge = document.createElement("span");
+      badge.className = "route-static warn";
+      badge.textContent = "BYOK · 未配置";
+      badge.title = "选项页添加 BYOK 连接并启用「在整理浮层中显示」";
+      routeSlot.append(badge);
       routeAlert.hidden = false;
       routeAlert.textContent = "选项页 → BYOK 连接：添加端点并打开「在整理浮层中显示」。";
     } else {
-      for (const ep of enabled) {
-        const opt = document.createElement("option");
-        opt.value = ep.id;
-        opt.textContent = ep.runnable ? ep.label : `${ep.label}（未就绪）`;
-        endpointSelect.append(opt);
-      }
-      const active =
+      selectedEndpointId =
         conn.activeEndpointId && enabled.some((e) => e.id === conn.activeEndpointId)
           ? conn.activeEndpointId
           : enabled[0].id;
-      endpointSelect.value = active;
-    }
-    endpointSelect.addEventListener("change", () => {
-      const id = endpointSelect.value;
-      if (!id) return;
-      void chrome.storage.local.set({ [STORAGE_KEYS.byokActiveEndpointId]: id }).then(() => {
-        conn.activeEndpointId = id;
-        refreshByokBadge();
-        routeAlert.hidden = true;
-      });
-    });
-    refreshByokBadge();
-    if (!byokReady) {
-      routeAlert.hidden = false;
-      routeAlert.textContent =
-        "当前连接未就绪：请检查 Base URL、Model 与 API Key（本机 Ollama 可用占位密钥 ollama）。";
+
+      const picker = document.createElement("details");
+      picker.className = "route-picker";
+      const summary = document.createElement("summary");
+      summary.className = "route-picker-summary";
+      summary.title = "点击切换模型连接";
+      const labelSpan = document.createElement("span");
+      labelSpan.className = "route-picker-label";
+      labelSpan.id = "route-picker-label";
+      const chevron = document.createElement("span");
+      chevron.className = "route-picker-chevron";
+      chevron.setAttribute("aria-hidden", "true");
+      chevron.textContent = "▾";
+      summary.append(labelSpan, chevron);
+
+      const menu = document.createElement("div");
+      menu.className = "route-picker-menu";
+      menu.setAttribute("role", "listbox");
+      menu.setAttribute("aria-label", "模型连接");
+
+      for (const ep of enabled) {
+        const item = document.createElement("button");
+        item.type = "button";
+        item.className = "route-picker-item";
+        item.dataset.endpointId = ep.id;
+        item.setAttribute("role", "option");
+        item.textContent = ep.runnable ? ep.label : `${ep.label}（未就绪）`;
+        if (!ep.runnable) item.disabled = true;
+        item.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (ep.runnable) selectEndpoint(ep.id);
+        });
+        menu.append(item);
+      }
+
+      summary.addEventListener("pointerdown", (e) => e.stopPropagation());
+      picker.append(summary, menu);
+      routeSlot.append(picker);
+      bindRoutePickerOutsideClose(picker);
+      refreshRoutePickerUi();
+
+      if (!byokReady) {
+        routeAlert.hidden = false;
+        routeAlert.textContent =
+          "当前连接未就绪：请检查 Base URL、Model 与 API Key（本机 Ollama 可用占位密钥 ollama）。";
+      }
     }
   } else {
-    routeBadge.textContent = "本机 API";
-    routeBadge.classList.remove("warn");
+    const badge = document.createElement("span");
+    badge.className = "route-static";
+    badge.textContent = "本机 API";
+    badge.title = "在选项页切换本机 / BYOK 连接方式";
+    routeSlot.append(badge);
   }
 
   const modesRow = wrap.querySelector("#modes-row") as HTMLElement;
@@ -403,7 +461,7 @@ async function openOptimizePanelAsync(composer: HTMLElement): Promise<void> {
     const epReady =
       profile !== "byok" ||
       conn.panelEndpoints.some(
-        (e) => e.id === endpointSelect.value && e.runnable && e.enabledInPanel
+        (e) => e.id === getSelectedEndpointId() && e.runnable && e.enabledInPanel
       );
 
     if (profile === "byok" && !epReady) {
@@ -436,7 +494,7 @@ async function openOptimizePanelAsync(composer: HTMLElement): Promise<void> {
         modeId,
         context: "",
         endpointId:
-          profile === "byok" && endpointSelect.value ? endpointSelect.value : undefined,
+          profile === "byok" ? getSelectedEndpointId() || undefined : undefined,
       };
 
       try {

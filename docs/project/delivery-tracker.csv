@@ -38,5 +38,6 @@ UX-006,调性与视觉,浮层徽章与 ?,完成,P1,待定,optimize-panel,2026-05
 UX-003,调性与视觉,选项页动线,完成,P2,待定,UX-005,2026-05-23
 AD-001,适配与图标,ChatGPT 工具栏量测,完成,P0,待定,toolbar-button-metrics,2026-05-23
 UX-007,调性与视觉,浮层：再次点击 B 关闭,完成,P1,待定,optimize-panel toggle,2026-05-28
+UX-009,调性与视觉,浮层标题/模型选择器/help 关闭体验,完成,P1,待定,v0.0.21 optimize-panel + help-tip,2026-05-28
 UX-008,调性与视觉,扩展 UI 中英语言切换,未开始,P2,待定,options + optimize-panel i18n,2026-05-28
 PD-005,产品与场景,整理历史记录（优化前后审计）,待定,P2,待定,chrome.storage 或导出；类似翻译历史,2026-05-28

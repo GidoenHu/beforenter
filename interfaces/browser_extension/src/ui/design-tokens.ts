@@ -131,20 +131,91 @@ export function buildOptimizePanelCss(): string {
       background: ${s.chipOn};
       color: ${b.onBrand};
     }
-    .endpoint-row {
+    .route-static,
+    .route-picker-summary {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+      color: #d6d3d1;
+      white-space: nowrap;
+      max-width: min(168px, 42vw);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .route-static.warn,
+    .route-picker.warn .route-picker-summary {
+      border-color: rgba(251, 191, 36, 0.55);
+      color: #fde68a;
+      background: rgba(251, 191, 36, 0.12);
+    }
+    .route-picker {
+      position: relative;
+      flex-shrink: 0;
+    }
+    .route-picker-summary {
+      list-style: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .route-picker-summary::-webkit-details-marker { display: none; }
+    .route-picker-summary::marker { content: ""; }
+    .route-picker-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .route-picker-chevron {
+      font-size: 10px;
+      opacity: 0.75;
+      transition: transform 0.15s ease;
+    }
+    .route-picker[open] .route-picker-chevron {
+      transform: rotate(180deg);
+    }
+    .route-picker-menu {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      z-index: 2;
+      min-width: max(100%, 200px);
+      max-width: min(280px, 88vw);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(28, 25, 23, 0.96);
+      box-shadow: 0 10px 28px rgba(0,0,0,.45);
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      margin-bottom: 4px;
+      gap: 2px;
     }
-    .endpoint-select {
-      font: inherit;
+    .route-picker-item {
+      all: unset;
+      box-sizing: border-box;
+      display: block;
       width: 100%;
+      text-align: left;
+      font: inherit;
+      font-size: 12px;
       padding: 8px 10px;
       border-radius: 8px;
-      border: 1px solid rgba(255,255,255,.15);
-      background: rgba(41, 37, 36, 0.55);
+      cursor: pointer;
       color: ${s.panelText};
+    }
+    .route-picker-item:hover {
+      background: rgba(255,255,255,.08);
+    }
+    .route-picker-item[aria-selected="true"] {
+      background: ${s.chipOn};
+      color: ${b.onBrand};
+    }
+    .route-picker-item:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
     }
     .remember {
       display: flex;
