@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Beforenter",
   "short_name": "Beforenter",
-  "version": "0.0.19",
+  "version": "0.0.20",
   "description": "Refine text before you send: focus-marker on any site, ChatGPT toolbar, local API or your own LLM endpoint.",
   "icons": {
     "16": "icons/icon-16.png",

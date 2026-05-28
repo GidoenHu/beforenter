@@ -26,8 +26,19 @@ import type {
 
 const PANEL_ID = "beforenter-optimize-panel-host";
 
+/** 当前浮层绑定的可编辑区；用于同一控件上再次点 B 时关闭。 */
+let activePanelComposer: HTMLElement | null = null;
+
 function removePanel(): void {
   document.getElementById(PANEL_ID)?.remove();
+  activePanelComposer = null;
+}
+
+function isPanelOpenFor(composer: HTMLElement): boolean {
+  return (
+    activePanelComposer === composer &&
+    document.getElementById(PANEL_ID) !== null
+  );
 }
 
 function clampPanelPosition(
@@ -89,7 +100,12 @@ async function saveOptimizeModeId(modeId: string): Promise<void> {
   }
 }
 
+/** 打开整理浮层；若已针对同一输入框打开，则再次调用时关闭（与浮层内「关闭」等效）。 */
 export function openOptimizePanel(composer: HTMLElement): void {
+  if (isPanelOpenFor(composer)) {
+    removePanel();
+    return;
+  }
   void openOptimizePanelAsync(composer);
 }
 
@@ -153,6 +169,7 @@ async function openOptimizePanelAsync(composer: HTMLElement): Promise<void> {
     right: "auto",
   } as CSSStyleDeclaration);
   document.documentElement.appendChild(host);
+  activePanelComposer = composer;
 
   const root = host.attachShadow({ mode: "closed" });
   const style = document.createElement("style");
