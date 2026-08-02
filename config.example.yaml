@@ -23,6 +23,10 @@ detection:
   # LLM review of Layer 1 entity types (e.g. DATE that is really an SMS code);
   # adds one extra LLM round-trip
   layer1_type_refinement_enabled: true
+  # Whether refinement may drop findings entirely (false = relabel only).
+  # Keep false with small local models: they remove genuine findings too
+  # eagerly, and silent false negatives are the costly error here
+  layer1_type_refinement_allow_drop: false
   # Path B: fold type review into the single Layer 2 call; placeholder switch,
   # must stay false until the merged runtime path is implemented
   layer1_type_refinement_combined_in_layer2: false

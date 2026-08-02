@@ -1,0 +1,26 @@
+{
+  "name": "drop_downgraded_when_disallowed",
+  "description": "with allow_drop=false a drop row is downgraded to keep (reason retained)",
+  "allow_drop": false,
+  "entities": [
+    {
+      "text": "meiqi.li@example.org",
+      "category": "EMAIL_ADDRESS",
+      "start": 10,
+      "end": 30,
+      "score": 1.0,
+      "reason": ""
+    }
+  ],
+  "llm_rows": [{ "id": 0, "action": "drop", "reason": "not sensitive in context" }],
+  "expected_entities": [
+    {
+      "text": "meiqi.li@example.org",
+      "category": "EMAIL_ADDRESS",
+      "start": 10,
+      "end": 30,
+      "score": 1.0,
+      "reason": "not sensitive in context"
+    }
+  ]
+}

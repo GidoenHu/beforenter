@@ -15,10 +15,18 @@ _TYPE_TOKEN_RE = re.compile(r"^[A-Z][A-Z0-9_]{0,63}$")
 def apply_layer1_type_refine_rows(
     entities: list[DetectedEntity],
     rows: object,
+    allow_drop: bool = True,
 ) -> list[DetectedEntity]:
     """
     Merge Layer1 entities with parsed LLM type-refinement rows (northstar §7 path A JSON contract).
     Used by LLMClient.refine_layer1_entity_types and by offline regression fixtures (no HTTP).
+
+    allow_drop: when False, "drop" rows are downgraded to "keep". Evaluation
+    showed that small local models drop genuine findings far too eagerly
+    (recall on the synthetic corpus fell from 0.949 to 0.738 with drop
+    authority enabled on a 3B model), and in a privacy tool a false negative
+    is the costly error. Relabelling remains allowed either way because a
+    wrong label is visible to the reviewing user, while a dropped span is not.
     """
     if not entities:
         return []
@@ -43,7 +51,9 @@ def apply_layer1_type_refine_rows(
             continue
         action = str(row.get("action", "keep")).lower().strip()
         if action == "drop":
-            continue
+            if allow_drop:
+                continue
+            action = "keep"
         cat = e.category
         if action == "relabel":
             ft = str(row.get("final_type", "")).strip()

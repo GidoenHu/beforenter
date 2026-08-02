@@ -98,6 +98,7 @@ class LLMClient:
         self,
         text: str,
         entities: list[DetectedEntity],
+        allow_drop: bool = True,
     ) -> list[DetectedEntity]:
         """
         Layer 1.5: LLM reconciles Presidio/spaCy entity_type with document semantics
@@ -136,7 +137,7 @@ class LLMClient:
         except (json.JSONDecodeError, IndexError, httpx.HTTPError):
             return list(entities)
 
-        return apply_layer1_type_refine_rows(entities, rows)
+        return apply_layer1_type_refine_rows(entities, rows, allow_drop=allow_drop)
 
     def optimize_expression(
         self,

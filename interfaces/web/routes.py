@@ -173,7 +173,11 @@ def analyze_text(req: AnalyzeRequest):
             return list(layer1_items), 0.0, False
         try:
             des = _entity_items_to_detected(layer1_items)
-            refined = llm_client.refine_layer1_entity_types(req.text, des)
+            refined = llm_client.refine_layer1_entity_types(
+                req.text,
+                des,
+                allow_drop=config.detection.layer1_type_refinement_allow_drop,
+            )
             return _detected_to_entity_items(refined), (time.perf_counter() - t0) * 1000, True
         except Exception:
             return list(layer1_items), (time.perf_counter() - t0) * 1000, False

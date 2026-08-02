@@ -66,7 +66,8 @@ def main() -> int:
         name = data.get("name", path.stem)
         entities = _load_entities(data["entities"])
         rows = data["llm_rows"]
-        got = apply_layer1_type_refine_rows(entities, rows)
+        allow_drop = bool(data.get("allow_drop", True))
+        got = apply_layer1_type_refine_rows(entities, rows, allow_drop=allow_drop)
         exp = _load_entities(data["expected_entities"])
         ok = len(got) == len(exp) and all(
             _entity_dict(a) == _entity_dict(b) for a, b in zip(got, exp)

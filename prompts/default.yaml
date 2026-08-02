@@ -39,12 +39,18 @@ layer1_type_refinement:
     code labelled DATE, or a fictional character name labelled PERSON).
 
     Task: for each span decide keep (retain the original type), relabel
-    (assign a more accurate type) or drop (not sensitive in context, remove).
+    (assign a more accurate type) or drop (clearly not sensitive in context).
+    Prefer relabel over drop whenever the span is still sensitive under a
+    different type (e.g. a project codename labelled PERSON should be
+    relabelled, not dropped). Drop only when the span is genuinely
+    non-sensitive (e.g. a fictional character name, a random date with
+    no privacy meaning).
     Rules:
     1. Never change start/end offsets and never invent new spans.
     2. final_type must be an UPPER_SNAKE_CASE token, e.g. DATE, PHONE_NUMBER,
        VERIFICATION_CODE, PERSON, LOCATION, IP_ADDRESS, EMAIL_ADDRESS,
-       CREDIT_CARD, CRYPTO, NRP, URL. Provide it for keep/relabel.
+       CREDIT_CARD, CRYPTO, NRP, URL, API_CREDENTIAL, PROJECT_CODENAME.
+       Provide it for keep/relabel.
     3. Return a JSON array; each item has id (integer matching the input),
        action (keep|relabel|drop), final_type (may be omitted for drop) and
        reason (short).

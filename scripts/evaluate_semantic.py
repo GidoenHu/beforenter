@@ -2,8 +2,10 @@
 Assess Layer 2 (LLM semantic detection) against a small fixture set of
 business-sensitive scenarios that formatted-PII recognizers cannot catch.
 
-Each fixture provides a `must_flag` substring: the case counts as a hit when
-any SEMANTIC_SENSITIVE span returned by /api/analyze overlaps that substring.
+Each fixture provides a `must_flag` substring (or a `must_flag_any` list when
+a case contains several fragments that would each count as a correct catch):
+the case counts as a hit when any SEMANTIC_SENSITIVE span returned by
+/api/analyze overlaps one of the target substrings.
 This is intentionally a coarse, recall-oriented check - Layer 2 output is
 free-form and span boundaries vary between runs, so exact-span scoring would
 mostly measure prompt formatting rather than detection ability.
@@ -60,10 +62,18 @@ def main() -> int:
     for case in cases:
         entities, ms = analyze(args.api_root, case["text"], case["language"])
         latencies.append(ms)
-        target_start = case["text"].find(case["must_flag"])
-        target_end = target_start + len(case["must_flag"])
+        targets = case.get("must_flag_any") or [case["must_flag"]]
+        spans = []
+        for t in targets:
+            start = case["text"].find(t)
+            if start != -1:
+                spans.append((start, start + len(t)))
         semantic = [e for e in entities if e["category"] == "SEMANTIC_SENSITIVE"]
-        hit = any(e["start"] < target_end and e["end"] > target_start for e in semantic)
+        hit = any(
+            e["start"] < t_end and e["end"] > t_start
+            for e in semantic
+            for (t_start, t_end) in spans
+        )
         hits += hit
         flagged = "; ".join(
             f"\"{e['text'][:40]}\" ({e.get('reason', '')[:30]})" for e in semantic

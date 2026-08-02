@@ -49,6 +49,11 @@ class DetectionConfig:
     layer2_enabled: bool = True
     # LLM review of Layer 1 entity types (northstar §7, path A); adds one LLM round-trip
     layer1_type_refinement_enabled: bool = True
+    # Whether refinement may remove findings entirely. Off by default: small
+    # local models drop genuine findings too eagerly, and a silent false
+    # negative is the costly error in a privacy tool. Relabelling is always
+    # allowed because a wrong label stays visible to the reviewing user.
+    layer1_type_refinement_allow_drop: bool = False
     # Path B: fold type review into the single Layer 2 call (northstar §7.3);
     # placeholder switch, runtime still uses path A
     layer1_type_refinement_combined_in_layer2: bool = False
@@ -156,6 +161,9 @@ def load_config(config_path: Path | None = None) -> AppConfig:
             layer2_enabled=detection_raw.get("layer2_enabled", True),
             layer1_type_refinement_enabled=detection_raw.get(
                 "layer1_type_refinement_enabled", True
+            ),
+            layer1_type_refinement_allow_drop=detection_raw.get(
+                "layer1_type_refinement_allow_drop", False
             ),
             layer1_type_refinement_combined_in_layer2=detection_raw.get(
                 "layer1_type_refinement_combined_in_layer2", False

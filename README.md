@@ -1,63 +1,117 @@
 # BeforEnter
 
-在发送给 AI 之前，看清你正在暴露什么。
+**See what you are about to expose, before you send it to an AI.**
 
-本地运行的敏感数据检测与脱敏工具。通过规则引擎 + LLM 语义分析双层检测，在内容出站前完成治理。
+BeforEnter is a local-first text governance tool for the moment that matters most in
+everyday AI use: the instant before you press Enter. It detects personally
+identifiable information (PII), credentials and semantically sensitive business
+content in text you are about to paste into ChatGPT, Claude, Copilot or any other
+LLM service, lets you review every finding, and produces a redacted version that is
+safe to send — with a stored mapping so redacted values can be restored later.
 
-## 快速开始
+Two surfaces share one core engine:
+
+- **Web application (MVP-A)** — a FastAPI + vanilla-JS review console for the full
+  detect → review → redact → restore workflow.
+- **Browser extension (MVP-B)** — a Chrome MV3 extension that meets users on the
+  page they are on (see `interfaces/browser_extension/README.md`).
+
+## How detection works
+
+| Layer | Technique | Catches | Needs LLM |
+|---|---|---|---|
+| 1 | Pattern recognisers + checksum validation + spaCy NER (via Microsoft Presidio) | Emails, phone numbers (multi-region), IPs, URLs, cards, IBANs, API keys/tokens, Chinese resident IDs, names, locations | No |
+| 1.5 | LLM type refinement | Relabels or drops Layer 1 findings that are wrong in context (e.g. an SMS code labelled DATE) | Yes (optional) |
+| 2 | LLM semantic analysis | Unannounced plans, internal codenames, financial figures, customer names — sensitive meaning without a sensitive format | Yes (optional) |
+
+Layer 1 runs entirely offline in milliseconds. Layers 1.5/2 call any
+OpenAI-compatible endpoint (local Ollama by default) and fail soft: if no LLM is
+available, Layer 1 results are still returned.
+
+Beyond stock Presidio, the engine registers CJK-aware recognisers (the default
+word-boundary patterns do not fire next to Chinese characters), credential and
+Chinese-ID recognisers, wider phone-number regions, and a span resolver that
+prevents nested/duplicate findings (e.g. a URL reported inside an email address).
+
+## Quick start
 
 ```bash
-# 创建虚拟环境
-python -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate
-
-# 安装依赖
 pip install -r requirements.txt
 
-# 下载语言模型（NER 用）
+# NER models used by Layer 1
 python -m spacy download zh_core_web_sm
 python -m spacy download en_core_web_sm
 
-# 确保本地 LLM 可用（如 Ollama）
-# ollama pull qwen2.5:7b
+# Optional: local LLM for Layers 1.5/2 (any OpenAI-compatible endpoint works)
+# ollama pull qwen2.5:3b
 
-# 启动
 uvicorn interfaces.web.app:app --reload --port 8000
 ```
 
-打开 http://localhost:8000
+Open http://localhost:8000 (interactive API docs at `/docs`).
 
-## 配置
+## Configuration
 
-仓库内只跟踪 **`config.example.yaml`**（无密钥、可公开）。本地复制后修改：
+Only `config.example.yaml` is tracked. For local overrides:
 
 ```bash
-cp config.example.yaml config.yaml
+cp config.example.yaml config.yaml   # gitignored; safe for api_key etc.
 ```
 
-`config.yaml` 已在 `.gitignore` 中，可安全写入 `api_key`、内网 `base_url` 等。未创建 `config.yaml` 时，程序会自动读取 `config.example.yaml`。
+Resolution order: `BEFORENTER_CONFIG` env var → `./config.yaml` →
+`./config.example.yaml` → built-in defaults (`core/config.py`). Configurable:
+LLM endpoint/model, detection layer switches, sensitivity dimensions, redaction
+strategy, mapping storage directory. LLM prompts live in `prompts/default.yaml`.
 
-也可通过环境变量指定任意路径：`export BEFORENTER_CONFIG=/path/to/private.yaml`
+## Evaluation
 
-可配置项：LLM 端点、检测层级开关、敏感维度、脱敏策略等。
+A reproducible offline evaluation suite ships with the repository:
 
-## 项目结构
+```bash
+# regenerate the labelled synthetic corpus (fixed seed, no real PII)
+.venv/bin/python scripts/generate_eval_dataset.py
+
+# score Layer 1 offline (per-category / per-language P, R, F1 + latency)
+.venv/bin/python scripts/evaluate_detection.py --tag layer1
+
+# score the full pipeline through the running API with an LLM configured
+.venv/bin/python scripts/evaluate_detection.py --mode api --use-llm --tag layer1_plus_llm
+
+# assess Layer 2 semantic detection against business-sensitive fixtures
+.venv/bin/python scripts/evaluate_semantic.py
+```
+
+Reports are written to `deliveries/evaluation/`. The corpus
+(`tests/fixtures/evaluation/eval_dataset.jsonl`) is built exclusively from
+reserved/fictional identifier ranges (RFC 5737 TEST-NET addresses, Ofcom drama
+numbers, `example.com` domains, Luhn-valid test card numbers, invented names), so
+no real personal data is processed at any point. The Layer 1 type-refinement
+contract also has offline regression fixtures:
+
+```bash
+.venv/bin/python scripts/regress_layer1_type_refinement.py
+```
+
+## Repository layout
 
 ```
-core/           核心引擎（检测、脱敏、LLM、配置）— MVP-A / MVP-B 共用
-interfaces/     各形态入口
-  web/          MVP-A：本地 Web UI
-  browser_extension/   MVP-B：浏览器扩展（见 docs/designs/202605191400-browser-extension-enter-before-mvp.md）
-docs/           设计文档 + **分层索引** [`docs/README.md`](docs/README.md)；构思见 `docs/ideas/…`
-config.example.yaml   配置模板（提交）
-config.yaml           本地覆盖（不提交，见 .gitignore）
+core/                 shared engine: detection, redaction, mapping, config, LLM client
+interfaces/web/       MVP-A: FastAPI app + static review UI
+interfaces/browser_extension/   MVP-B: Chrome MV3 extension (TypeScript)
+prompts/              LLM prompt templates (versioned separately from config)
+scripts/              dataset generator, evaluation harnesses, regression tests
+tests/fixtures/       labelled evaluation corpus + regression fixtures
+deliveries/           project deliverables: dissertation, literature summary,
+                      evaluation reports, presentation materials (see deliveries/README.md)
+docs/                 design documents and decision records
 ```
 
-## 检测层级
+## Privacy posture
 
-- **Layer 1**（规则 + NER）：格式化 PII（邮箱、电话、IP、密钥等），无需 LLM
-- **Layer 2**（LLM 语义）：商业机密、内部项目名、未公开策略等语义敏感内容
-
-## 状态
-
-MVP 阶段：MVP-A 验证本地 Web 核心交互与双层检测；MVP-B（浏览器扩展、Enter 前整理）见设计文档 `docs/designs/202605191400-browser-extension-enter-before-mvp.md`。
+- All detection and redaction run locally; nothing is uploaded by the tool itself.
+- Placeholder ↔ original mappings are stored only on the local machine
+  (`~/.beforenter/mappings` by default) to enable later restoration.
+- The optional LLM layers send text to whatever endpoint *you* configure — local
+  Ollama keeps everything on-device; a remote endpoint is your explicit choice.
