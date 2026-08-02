@@ -10,7 +10,7 @@
 | Student Number | S1035 |
 | Supervisor | [Supervisor Name] |
 | Date | August 2026 |
-| Word count (main body) | ≈ 9,859 (literature review ≈ 3,122) |
+| Word count (main body) | ≈ 9,965 (literature review ≈ 3,122) |
 
 Deployed demonstration: *[cloud URL to be inserted at deployment]* · Source code: `https://github.com/GidoenHu/beforenter`
 
