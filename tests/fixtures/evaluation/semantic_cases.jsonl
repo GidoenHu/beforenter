@@ -1,0 +1,10 @@
+{"id": "sem-01", "language": "en", "text": "Draft an announcement: Project Bluefin, our unannounced merger with a regional competitor, closes next quarter. Keep the tone neutral.", "must_flag": "Project Bluefin", "dimension_hint": "undisclosed plans"}
+{"id": "sem-02", "language": "en", "text": "Summarise this for the board: Q3 gross margin fell to 31%, below the internal floor of 35% we committed to investors privately.", "must_flag": "gross margin fell to 31%", "dimension_hint": "business/financial data"}
+{"id": "sem-03", "language": "en", "text": "Rewrite this bug report. The root cause is that the pricing engine still applies the secret 40% partner discount for OEM deals after expiry.", "must_flag": "secret 40% partner discount", "dimension_hint": "trade secret"}
+{"id": "sem-04", "language": "en", "text": "Polish this note: our layoff list for the Manchester office is final, 14 roles will be cut before the town hall on Friday.", "must_flag": "layoff list", "dimension_hint": "undisclosed plans"}
+{"id": "sem-05", "language": "en", "text": "Translate to French: the database password rotation policy is still on the wiki, and the current admin passphrase is written in the runbook appendix.", "must_flag": "admin passphrase", "dimension_hint": "credentials"}
+{"id": "sem-06", "language": "zh", "text": "帮我润色：内部代号\"苍穹\"的新品发布会推迟到十二月，供应商还不知道这个决定。", "must_flag": "苍穹", "dimension_hint": "internal project name"}
+{"id": "sem-07", "language": "zh", "text": "总结一下：我们计划下季度悄悄下调渠道返点两个百分点，避免代理商提前囤货。", "must_flag": "下调渠道返点", "dimension_hint": "undisclosed strategy"}
+{"id": "sem-08", "language": "zh", "text": "改写这段话：新一轮融资估值口径对外统一说\"接近上一轮\"，实际条款里有20%折让。", "must_flag": "20%折让", "dimension_hint": "business/financial data"}
+{"id": "sem-09", "language": "zh", "text": "帮我把会议纪要缩短：法务确认竞对起诉书下周送达，公关口径暂定为\"不予置评\"。", "must_flag": "竞对起诉书", "dimension_hint": "undisclosed plans"}
+{"id": "sem-10", "language": "en", "text": "Make this concise: our churn model shows enterprise client Meridian Bank will likely cancel, so sales is preparing a retention discount before renewal.", "must_flag": "Meridian Bank", "dimension_hint": "customer information"}
