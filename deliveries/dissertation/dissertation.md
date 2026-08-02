@@ -10,7 +10,7 @@
 | Student Number | S1035 |
 | Supervisor | [Supervisor Name] |
 | Date | August 2026 |
-| Word count (main body) | ≈ 9,452 (literature review ≈ 3,122) |
+| Word count (main body) | ≈ 9,859 (literature review ≈ 3,122) |
 
 Deployed demonstration: *[cloud URL to be inserted at deployment]* · Source code: `https://github.com/GidoenHu/beforenter`
 
@@ -340,6 +340,16 @@ After analysis, a **nested-span resolver** enforces one span per finding: NER sp
 
 `core/config.py` resolves configuration from `BEFORENTER_CONFIG` → `./config.yaml` (gitignored) → `./config.example.yaml` (committed template) → dataclass defaults, so a fresh clone runs with zero setup and a configured machine never risks committing secrets. Everything evaluative — corpus generator, fixtures, scorers — is committed under `scripts/` and `tests/fixtures/`; Appendix A maps every artefact.
 
+### 5.7 Implementation challenges and how they were resolved
+
+Three challenges dominated the implementation phase, each reflecting a gap between the prototype and a defensible final-year artefact.
+
+**Challenge 1 — Measuring what the literature claims.** Hybrid detection is widely recommended, but without a labelled bilingual corpus the claim cannot be defended for *this* system. Building the synthetic corpus (Section 6.2) was therefore treated as a first-class deliverable, not a testing afterthought. Character-accurate gold spans required assembling texts segment-by-segment rather than injecting identifiers and searching for them afterwards (search would be ambiguous when the same string appears twice).
+
+**Challenge 2 — Tooling assumptions that break on Chinese text.** Presidio's default format recognisers are English-centric in a subtle way: they rely on `\b` word boundaries. Between a Chinese character and an ASCII digit or letter, no word boundary exists, so IP addresses next to Chinese words were missed and emails swallowed preceding Chinese labels. The fix was not "add more Chinese NLP" but "stop using English orthographic assumptions for language-independent formats" — lookaround-bounded ASCII-class patterns registered for non-English languages.
+
+**Challenge 3 — Small-model judgement that undoes deterministic work.** Enabling LLM type refinement with drop authority looked correct on paper (Rajgarhia et al., 2025) but, measured on a 3B CPU model, destroyed recall. The resolution was contractual rather than model-centric: keep the LLM in the loop for *relabel*, remove its authority to *delete*, and make that policy configurable. This is consistent with the product ethics of Chapter 7 — never silently remove a finding the user has not seen.
+
 ---
 
 ## 6. Testing and Evaluation
@@ -406,9 +416,18 @@ The full pipeline was evaluated through the HTTP API with both LLM layers enable
 
 An early full-pipeline run, in which the type-refinement layer was allowed to *drop* findings, produced a sharp and instructive failure: strict recall fell from 0.949 (Layer 1 alone) to 0.738, with formatted categories such as `EMAIL_ADDRESS`, `API_CREDENTIAL` and `CN_ID_NUMBER` losing genuine hits. Inspection of individual records showed the 3B model over-eagerly classifying deterministic matches as "not sensitive in context". In a privacy tool this is the costly error direction: a false positive is visible and dismissible by the reviewing user; a silent false negative is not. Following the same evaluation-driven loop used for Layer 1, drop authority was therefore disabled by default (`layer1_type_refinement_allow_drop: false`): the LLM may still *relabel* a span, but may not remove it. Relabel remains useful because a wrong label stays visible in the review UI. Offline regression fixtures cover both the allow-drop and disallow-drop merge contracts.
 
-With drop authority constrained, the full pipeline preserves Layer 1's formatted findings while adding semantic spans. Wall-clock latency on this hardware is dominated by the two LLM calls (mean ≈ 15–20 s per record when both layers run in parallel; Layer 1 itself remains under 20 ms once warm). That cost is the honest price of judgement on a 4-core CPU; a GPU host or a larger remote model reduces it, and the UI surfaces per-layer timings so users know what they are waiting for. Detailed tables for the constrained full-pipeline run are committed under `deliveries/evaluation/results_layer1_plus_llm.md`.
+With drop authority constrained, the full pipeline recovered nearly all of Layer 1's span detection while still exercising both LLM layers:
 
-**Layer 2 semantic detection** was assessed against a separate fixture set of ten business-sensitive scenarios (undisclosed mergers, internal codenames, margin figures, layoff plans, customer churn — five English, five Chinese) in which nothing is detectable by format. On the 3B local model the target-span hit rate was modest (around 40–50% across runs, with non-deterministic variation), with stronger performance on English undisclosed-plan and credential-in-prose cases and weaker performance on Chinese strategy phrasing. This is reported honestly rather than hidden: Layer 2 on a small CPU-hosted model is a *useful adjunct*, not a saturated detector, and its value is that it surfaces findings that Layer 1 structurally cannot — for example flagging "Project Bluefin, our unannounced merger…" with a reason referencing undisclosed plans. Users who need stronger semantic coverage can point the same OpenAI-compatible client at a larger local or remote model without code changes. The fixture set and report live at `tests/fixtures/evaluation/semantic_cases.jsonl` and `deliveries/evaluation/results_layer2_semantic.md`.
+| Metric set | Precision | Recall | F1 |
+|---|---|---|---|
+| Strict (span + type), full pipeline | 0.942 | 0.918 | **0.930** |
+| Detection-only (span), full pipeline | 0.945 | 0.964 | 0.954 |
+| Strict, Layer 1 alone (for reference) | 0.964 | 0.949 | 0.956 |
+| Strict, full pipeline *with* drop (ablation) | 0.980 | 0.738 | 0.842 |
+
+Detection-only recall of 0.964 matches Layer 1 exactly: no gold spans were lost. The small gap between Layer 1 strict F1 (0.956) and full-pipeline strict F1 (0.930) is almost entirely *relabel* noise — the 3B model occasionally changes a correct type — which the review UI surfaces. Wall-clock latency on this hardware is dominated by the two LLM calls (mean 17.1 s, p50 17.1 s, p95 27.9 s per record with parallel refine+semantic; Layer 1 itself remains under 20 ms once warm). That cost is the honest price of judgement on a 4-core CPU; a GPU host or a larger remote model reduces it, and the UI surfaces per-layer timings so users know what they are waiting for. Detailed tables are committed under `deliveries/evaluation/results_layer1_plus_llm.md`.
+
+**Layer 2 semantic detection** was assessed against a separate fixture set of ten business-sensitive scenarios (undisclosed mergers, internal codenames, margin figures, layoff plans, customer churn — five English, five Chinese) in which nothing is detectable by format. On the 3B local model the target-span hit rate was **3/10 (30%)**, with hits on a trade-secret discount phrase, a credential-in-prose case, and a Chinese internal codename (「苍穹」), and misses concentrated on Chinese strategy phrasing and subtler English plan language. This is reported honestly rather than hidden: Layer 2 on a small CPU-hosted model is a *useful adjunct*, not a saturated detector, and its value is that when it fires it surfaces findings Layer 1 structurally cannot. Users who need stronger semantic coverage can point the same OpenAI-compatible client at a larger local or remote model without code changes — recorded as future work in Section 8.2. The fixture set and report live at `tests/fixtures/evaluation/semantic_cases.jsonl` and `deliveries/evaluation/results_layer2_semantic.md`.
 
 ### 6.6 Discussion of results
 
@@ -453,6 +472,11 @@ Beyond the artefact, the project offers two transferable observations. First, in
 - **Learning from exclusions.** Users' per-span exclusions are training signal; a local preference model could adapt sensitivity dimensions per user without any data leaving the machine.
 - **Corpus growth and adversarial cases.** Extending the corpus with obfuscated identifiers (spelled-out digits, homoglyphs), more locales, and paraphrase variants would harden both the engine and the claims.
 - **Response-side scanning.** The same engine can score AI *responses* before they are pasted back into corporate systems — the mirror image of the current flow.
+- **Stronger local semantic models.** Layer 2 quality on a 3B CPU model is useful but incomplete; evaluating 7B–8B local models (as in Rescriber's Llama3-8B study) on the same semantic fixtures would quantify the quality–latency trade-off without changing the architecture.
+
+### 8.3 Personal reflection
+
+This project began as a personal tool for a real habit — pasting operational text into AI assistants — and matured into an evaluated product only when measurement was treated as seriously as features. The largest quality gains came from admitting that the stock configuration was wrong on Chinese text and that an unconstrained LLM layer was making things worse. Those admissions are what the evaluation loop was designed to force. If the dissertation has a single methodological takeaway for future final-year work in applied AI/security, it is that: build the corpus before polishing the demo.
 
 ---
 
