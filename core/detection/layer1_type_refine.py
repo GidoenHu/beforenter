@@ -1,5 +1,6 @@
 """
-Layer1 实体类型语义校正：与 LLM 无关的 JSON 行合并逻辑（北向星 §7 路径 A 契约）。
+Layer 1 entity-type refinement: LLM-independent merge logic for the JSON row
+contract (northstar design §7, path A).
 """
 
 from __future__ import annotations

@@ -46,7 +46,7 @@ function scheduleAnalyzeProgressHint(useLlm) {
   const id = window.setTimeout(() => {
     if (!analyzeProgress.hidden && useLlm) {
       progressStatus.textContent =
-        "仍在等待模型响应…（若首次加载模型可能需更久）";
+        "Still waiting for the model… (first call may take longer while it loads)";
     }
   }, 8000);
   analyzeProgressTimers.push(id);
@@ -61,12 +61,12 @@ function startAnalyzeProgress(useLlm) {
     setProgressStepClasses(progressStep1, "active");
     setProgressStepClasses(progressStep2, "pending");
     setProgressStepClasses(progressStep3, "pending");
-    progressStatus.textContent = "正在运行规则与 NER 检测…";
+    progressStatus.textContent = "Running rule & NER detection…";
   } else {
     progressStep2.classList.add("hidden-step");
     setProgressStepClasses(progressStep1, "active");
     setProgressStepClasses(progressStep3, "pending");
-    progressStatus.textContent = "正在运行规则与 NER 检测…";
+    progressStatus.textContent = "Running rule & NER detection…";
   }
 
   const tAdvance = window.setTimeout(() => {
@@ -75,11 +75,11 @@ function startAnalyzeProgress(useLlm) {
     if (useLlm) {
       setProgressStepClasses(progressStep2, "active");
       progressStatus.textContent =
-        "正在调用 LLM：类型校正与语义检测（可能并行，请稍候）…";
+        "Calling the LLM: type refinement and semantic check (may run in parallel)…";
       scheduleAnalyzeProgressHint(true);
     } else {
       setProgressStepClasses(progressStep3, "active");
-      progressStatus.textContent = "正在整理结果…";
+      progressStatus.textContent = "Merging results…";
     }
   }, 450);
   analyzeProgressTimers.push(tAdvance);
@@ -92,7 +92,7 @@ function finishAnalyzeProgress() {
     setProgressStepClasses(progressStep2, "done");
   }
   setProgressStepClasses(progressStep3, "done");
-  progressStatus.textContent = "即将展示结果…";
+  progressStatus.textContent = "Preparing results…";
   window.setTimeout(() => {
     resetAnalyzeProgressUi();
   }, 350);
@@ -127,7 +127,7 @@ analyzeBtn.addEventListener("click", async () => {
 
   const useLlm = useLlmCheckbox.checked;
   analyzeBtn.disabled = true;
-  analyzeBtn.textContent = useLlm ? "检测中（含 LLM）…" : "检测中…";
+  analyzeBtn.textContent = useLlm ? "Detecting (with LLM)…" : "Detecting…";
   startAnalyzeProgress(useLlm);
 
   try {
@@ -148,10 +148,10 @@ analyzeBtn.addEventListener("click", async () => {
     renderResults(text, currentEntities, data.layers_used);
   } catch (err) {
     resetAnalyzeProgressUi();
-    alert("检测失败: " + err.message);
+    alert("Detection failed: " + err.message);
   } finally {
     analyzeBtn.disabled = false;
-    analyzeBtn.textContent = "检测敏感信息";
+    analyzeBtn.textContent = "Detect sensitive data";
   }
 });
 
@@ -171,25 +171,25 @@ function renderResults(text, entities, layersUsed) {
     const l1 = formatMs(timingsMs.layer1_ms);
     const ref = formatMs(timingsMs.llm_refine_ms);
     const sem = formatMs(timingsMs.llm_semantic_ms);
-    if (l1) parts.push(`规则+NER ${l1}ms`);
-    if (ref) parts.push(`类型校正 ${ref}ms`);
-    if (sem) parts.push(`语义 ${sem}ms`);
+    if (l1) parts.push(`rules+NER ${l1}ms`);
+    if (ref) parts.push(`type refinement ${ref}ms`);
+    if (sem) parts.push(`semantic ${sem}ms`);
     timingHint.textContent =
       parts.length > 0
-        ? `本机总耗时约 ${total}ms（${parts.join(" · ")}）`
-        : `本机总耗时约 ${total}ms`;
+        ? `Local processing ~${total}ms (${parts.join(" · ")})`
+        : `Local processing ~${total}ms`;
     timingHint.hidden = false;
   } else {
     timingHint.hidden = true;
     timingHint.textContent = "";
   }
 
-  entityCount.textContent = `发现 ${entities.length} 处敏感信息${excludedIndices.size ? `（已排除 ${excludedIndices.size} 处）` : ""}`;
+  entityCount.textContent = `${entities.length} sensitive item${entities.length === 1 ? "" : "s"} found${excludedIndices.size ? ` (${excludedIndices.size} excluded)` : ""}`;
 
   const layerLabels = {
-    rule_ner: "规则+NER",
-    llm_layer1_types: "LLM类型校正",
-    llm_semantic: "LLM语义",
+    rule_ner: "rules+NER",
+    llm_layer1_types: "LLM type refinement",
+    llm_semantic: "LLM semantic",
   };
   layersBadge.textContent = (layersUsed || []).map((l) => layerLabels[l] || l).join(" + ");
 
@@ -207,7 +207,7 @@ function renderResults(text, entities, layersUsed) {
       : `${entity.category} (${entity.score})`;
     html += `<span class="${cls}" data-idx="${idx}" title="${escapeAttr(title)}">`;
     html += escapeHtml(entity.text);
-    html += `<span class="tag">${isSemantic ? "语义" : entity.category}</span>`;
+    html += `<span class="tag">${isSemantic ? "semantic" : entity.category}</span>`;
     html += `</span>`;
     lastEnd = entity.end;
   });
@@ -219,7 +219,7 @@ function renderResults(text, entities, layersUsed) {
     .map((e, idx) => {
       const isSemantic = e.category === "SEMANTIC_SENSITIVE";
       return `<span class="entity-chip${excludedIndices.has(idx) ? " excluded" : ""}${isSemantic ? " semantic" : ""}" data-idx="${idx}">
-        <span class="category">${isSemantic ? "语义" : e.category}</span>
+        <span class="category">${isSemantic ? "semantic" : e.category}</span>
         <span>${escapeHtml(truncate(e.text, 20))}</span>
         ${e.reason ? `<span class="reason">${escapeHtml(e.reason)}</span>` : ""}
       </span>`;
@@ -247,12 +247,12 @@ redactBtn.addEventListener("click", async () => {
   if (entities.length === 0) {
     outputSection.hidden = false;
     outputText.value = text;
-    mappingNote.textContent = "没有需要脱敏的内容。";
+    mappingNote.textContent = "Nothing selected for redaction.";
     return;
   }
 
   redactBtn.disabled = true;
-  redactBtn.textContent = "处理中...";
+  redactBtn.textContent = "Working…";
 
   try {
     const res = await fetch("/api/redact", {
@@ -268,21 +268,21 @@ redactBtn.addEventListener("click", async () => {
     outputSection.hidden = false;
     outputText.value = data.redacted_text;
     mappingNote.textContent = data.mapping_id
-      ? `映射已保存（ID: ${data.mapping_id}），可用于未来还原。`
+      ? `Mapping saved (ID: ${data.mapping_id}) so the original values can be restored later.`
       : "";
   } catch (err) {
-    alert("脱敏失败: " + err.message);
+    alert("Redaction failed: " + err.message);
   } finally {
     redactBtn.disabled = false;
-    redactBtn.textContent = "执行脱敏";
+    redactBtn.textContent = "Redact";
   }
 });
 
 copyBtn.addEventListener("click", () => {
   outputText.select();
   navigator.clipboard.writeText(outputText.value).then(() => {
-    copyBtn.textContent = "已复制 ✓";
-    setTimeout(() => (copyBtn.textContent = "复制"), 1500);
+    copyBtn.textContent = "Copied ✓";
+    setTimeout(() => (copyBtn.textContent = "Copy"), 1500);
   });
 });
 

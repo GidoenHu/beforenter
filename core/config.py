@@ -29,16 +29,16 @@ class LLMConfig:
     model: str = "qwen2.5:7b"
     api_key: str = ""
     timeout: int = 30
-    # LLM 提示词 YAML（相对仓库根目录，见 prompts/default.yaml）
+    # LLM prompt YAML, relative to the repository root (see prompts/default.yaml)
     prompts_file: str = "prompts/default.yaml"
 
 
 _DEFAULT_SENSITIVITY_DIMENSIONS: list[str] = [
-    "个人身份信息",
-    "商业机密/财务数据",
-    "内部项目名/代号",
-    "未公开计划/策略",
-    "凭证/密钥/访问令牌",
+    "personal identity information",
+    "trade secrets / financial data",
+    "internal project names / codenames",
+    "undisclosed plans / strategy",
+    "credentials / keys / access tokens",
 ]
 
 
@@ -47,9 +47,10 @@ class DetectionConfig:
     layer1_enabled: bool = True
     score_threshold: float = 0.4
     layer2_enabled: bool = True
-    # 对 Layer1 检出的 span 调用 LLM 做类型语义校正（北向星 §7 路径 A）；会增加一次 LLM 往返
+    # LLM review of Layer 1 entity types (northstar §7, path A); adds one LLM round-trip
     layer1_type_refinement_enabled: bool = True
-    # 路径 B：将类型校正并入单次 Layer2（北向星 §7.3）；占位开关，当前不改变运行时（仍走路径 A）
+    # Path B: fold type review into the single Layer 2 call (northstar §7.3);
+    # placeholder switch, runtime still uses path A
     layer1_type_refinement_combined_in_layer2: bool = False
     sensitivity_dimensions: list[str] = field(
         default_factory=lambda: list(_DEFAULT_SENSITIVITY_DIMENSIONS)

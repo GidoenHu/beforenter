@@ -1,37 +1,42 @@
-# BeforEnter 配置模板（可安全提交到 git）
+# BeforEnter configuration template (safe to commit).
 #
-# 使用方式（任选其一）：
-#   1) cp config.example.yaml config.yaml  再在 config.yaml 里改（该文件已被 git 忽略）
+# Usage (either):
+#   1) cp config.example.yaml config.yaml   then edit config.yaml (gitignored)
 #   2) export BEFORENTER_CONFIG=/path/to/your.yaml
 #
-# 切勿将含 api_key、内网地址、组织专有策略的文件提交到远程仓库。
+# Never commit files containing api_key values, internal hostnames or
+# organisation-specific policies to a remote repository.
 
 llm:
   base_url: "http://localhost:11434/v1"
   model: "qwen2.5:7b"
   api_key: ""
   timeout: 30
-  # LLM 提示词（相对仓库根目录）；可与含密钥的 config.yaml 分离以便单独版本化
+  # LLM prompt file (relative to the repository root); kept separate from the
+  # config so prompts can be versioned independently of credentials
   prompts_file: prompts/default.yaml
 
 detection:
   layer1_enabled: true
   score_threshold: 0.4
   layer2_enabled: true
-  # 对 Layer1 实体类型做 LLM 语义校正（如 DATE→验证码类）；会增加一次 LLM 调用
+  # LLM review of Layer 1 entity types (e.g. DATE that is really an SMS code);
+  # adds one extra LLM round-trip
   layer1_type_refinement_enabled: true
-  # 路径 B：单次 Layer2 内同时做类型复核（北向星 §7.3）；占位，当前必须为 false，true 尚无运行时合流实现
+  # Path B: fold type review into the single Layer 2 call; placeholder switch,
+  # must stay false until the merged runtime path is implemented
   layer1_type_refinement_combined_in_layer2: false
   sensitivity_dimensions:
-    - "个人身份信息"
-    - "商业机密/财务数据"
-    - "内部项目名/代号"
-    - "未公开计划/策略"
-    - "凭证/密钥/访问令牌"
+    - "personal identity information"
+    - "trade secrets / financial data"
+    - "internal project names / codenames"
+    - "undisclosed plans / strategy"
+    - "credentials / keys / access tokens"
 
 redaction:
   default_strategy: "placeholder"
-  # 占位符 ↔ 原文映射（JSON）的存储目录；支持 ~ 与 $VAR。省略或 null 则使用 ~/.beforenter/mappings
+  # Directory for placeholder <-> original mappings (JSON); supports ~ and
+  # $VARS. Omit or set null to use ~/.beforenter/mappings
   # mappings_dir: "~/Library/Application Support/BeforEnter/mappings"
   mappings_dir: null
 

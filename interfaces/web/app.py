@@ -16,7 +16,8 @@ app = FastAPI(
     version="0.1.0",
 )
 
-# 浏览器扩展（MV3）从 content/background 调本机 API；仅本地场景放宽，生产需收紧。
+# The MV3 browser extension calls the local API from content/background
+# scripts; CORS is relaxed for local use only and must be tightened in production.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],

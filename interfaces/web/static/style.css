@@ -46,7 +46,7 @@ main {
     padding: 2rem 1.5rem;
 }
 
-/* 桌面：加宽容器 + 双栏 + 区域内滚动 */
+/* Desktop: wider container, two columns, per-panel scrolling */
 @media (min-width: 900px) {
     .container {
         max-width: min(1280px, calc(100vw - 3rem));
@@ -184,7 +184,7 @@ textarea {
     resize: vertical;
 }
 
-/* 长文本时在框内滚动（桌面双栏下由上面 media 再收紧 resize） */
+/* Long text scrolls inside the box (desktop media query tightens resize) */
 .textarea-scroll {
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
@@ -403,7 +403,7 @@ select {
     margin: -0.5rem 0 0.75rem;
 }
 
-/* 检测进行中：不确定进度条 + 步骤 */
+/* While detecting: indeterminate progress bar + step list */
 .analyze-progress {
     margin-top: 1rem;
     padding: 0.85rem 1rem;

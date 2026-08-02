@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -11,34 +11,34 @@
         <header class="header-bar">
             <div class="header-titles">
                 <h1>BeforEnter</h1>
-                <p class="subtitle">在发送给 AI 之前，看清你正在暴露什么</p>
+                <p class="subtitle">See what you are about to expose, before you send it to an AI</p>
             </div>
-            <button type="button" id="reset-btn" class="btn-secondary btn-reset">清空并重置</button>
+            <button type="button" id="reset-btn" class="btn-secondary btn-reset">Clear &amp; reset</button>
         </header>
 
         <main class="main-layout">
             <div class="col-input">
                 <section class="input-section">
-                    <label for="input-text">粘贴你要发送的内容</label>
-                    <textarea id="input-text" class="textarea-scroll" placeholder="在这里粘贴你准备发给 ChatGPT / Claude / Cursor 的文本..."></textarea>
+                    <label for="input-text">Paste the text you are about to send</label>
+                    <textarea id="input-text" class="textarea-scroll" placeholder="Paste the text you are about to send to ChatGPT / Claude / Copilot here..."></textarea>
                     <div class="controls">
                         <select id="language-select">
-                            <option value="zh">中文</option>
                             <option value="en">English</option>
+                            <option value="zh">中文 / mixed</option>
                         </select>
                         <label class="toggle-label">
                             <input type="checkbox" id="use-llm" checked>
-                            <span>LLM 语义检测</span>
+                            <span>LLM semantic check</span>
                         </label>
-                        <button id="analyze-btn" class="btn-primary">检测敏感信息</button>
+                        <button id="analyze-btn" class="btn-primary">Detect sensitive data</button>
                     </div>
                     <div id="analyze-progress" class="analyze-progress" hidden>
                         <div class="progress-track" aria-hidden="true"></div>
                         <p class="progress-status" id="progress-status"></p>
-                        <ol class="progress-steps" aria-label="检测进度">
-                            <li id="progress-step-1" class="progress-step">规则与 NER 检测</li>
-                            <li id="progress-step-2" class="progress-step">LLM 分析</li>
-                            <li id="progress-step-3" class="progress-step">合并结果</li>
+                        <ol class="progress-steps" aria-label="Detection progress">
+                            <li id="progress-step-1" class="progress-step">Rules &amp; NER</li>
+                            <li id="progress-step-2" class="progress-step">LLM analysis</li>
+                            <li id="progress-step-3" class="progress-step">Merge results</li>
                         </ol>
                     </div>
                 </section>
@@ -47,7 +47,7 @@
             <div class="col-results">
                 <section class="result-section" id="result-section" hidden>
                     <div class="result-header">
-                        <h2>检测结果</h2>
+                        <h2>Findings</h2>
                         <div class="result-meta">
                             <span class="entity-count" id="entity-count"></span>
                             <span class="layers-badge" id="layers-badge"></span>
@@ -60,18 +60,18 @@
 
                     <div class="redact-controls">
                         <select id="strategy-select">
-                            <option value="placeholder">占位符 [PERSON_1]</option>
-                            <option value="mask">掩码 ****</option>
-                            <option value="hash">哈希 [#a1b2c3d4]</option>
+                            <option value="placeholder">Placeholder [PERSON_1]</option>
+                            <option value="mask">Mask ****</option>
+                            <option value="hash">Hash [#a1b2c3d4]</option>
                         </select>
-                        <button id="redact-btn" class="btn-primary">执行脱敏</button>
+                        <button id="redact-btn" class="btn-primary">Redact</button>
                     </div>
                 </section>
 
                 <section class="output-section" id="output-section" hidden>
                     <div class="output-header">
-                        <h2>脱敏结果</h2>
-                        <button id="copy-btn" class="btn-secondary">复制</button>
+                        <h2>Redacted output</h2>
+                        <button id="copy-btn" class="btn-secondary">Copy</button>
                     </div>
                     <textarea id="output-text" class="textarea-scroll" readonly></textarea>
                     <p class="mapping-note" id="mapping-note"></p>

@@ -50,7 +50,7 @@ class EntityItem(BaseModel):
 class AnalyzeResponse(BaseModel):
     entities: list[EntityItem]
     layers_used: list[str]
-    # 分层墙钟耗时（毫秒）；便于 UX 与优化，不含云端上报
+    # Per-layer wall-clock timings in milliseconds, surfaced for UX and tuning
     timings_ms: dict[str, float] = Field(default_factory=dict)
 
 
