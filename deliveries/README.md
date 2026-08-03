@@ -18,8 +18,11 @@ deliveries/
 │   │     (columns: Item Type, Publication Year, Author, Title,
 │   │      Publication Title, Abstract Note — matches the sample sheet
 │   │      provided by the module; import into Excel/Sheets directly)
-│   └── literature_review_papers_summary_extended.csv  ← working sheet with
-│         URL/DOI, method, key findings and per-paper relevance notes
+│   ├── literature_review_papers_summary_extended.csv  ← working sheet with
+│   │     URL/DOI, method, key findings and per-paper relevance notes
+│   └── literature_review_papers_summary_harvard.csv   ← extended sheet plus
+│         Harvard in-text (parenthetical + narrative) and
+│         full reference-list entries aligned to the dissertation
 ├── evaluation/
 │   ├── results_layer1_baseline.md|csv     ← stock engine, before improvements
 │   ├── results_layer1_improved.md|csv     ← after evaluation-driven fixes
