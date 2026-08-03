@@ -10,6 +10,7 @@ that accompany it.
 ```
 deliveries/
 ├── README.md                          ← this file
+├── MILESTONE-02.md                    ← Stage-2 product-narrative checkpoint (fyp-02)
 ├── dissertation/
 │   └── dissertation.md                ← full dissertation (Markdown master copy)
 ├── literature/
@@ -71,6 +72,10 @@ deliveries/
 4. **Documentation (rewritten).** Root `README.md` rewritten in English with
    quick start, evaluation instructions and privacy posture; this deliverables
    tree added.
+5. **Stage-2 product narrative (fyp-02).** Web review console promoted to the
+   primary assessable surface (Landing + Review + Restore); browser extension
+   demoted to a same-core companion with optimise secondary; OS/mobile global
+   interception documented as future form only. See `MILESTONE-02.md`.
 
 ## Maintenance notes
 

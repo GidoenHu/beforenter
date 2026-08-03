@@ -39,17 +39,17 @@ currently takes about a week.
 
 ## Scene 2 — Detect (0:25–1:10)
 
-*Screen: BeforEnter web console. Paste Demo text A. Language selector on 中文/mixed; LLM semantic check ticked. Click "Detect sensitive data".*
+*Screen: BeforEnter landing → click "Open review console". Paste Demo text A. Language selector on 中文/mixed; leave LLM semantic check off for a fast Layer-1 demo (or tick it if Ollama is warm). Click "Detect sensitive data".*
 
-> "BeforEnter is the checkpoint before Enter. I paste the same text here first. Layer one — patterns, checksums, and named-entity recognition — runs locally in milliseconds. The optional second layer asks a small language model, running on my own machine, to double-check the labels and look for content that's sensitive by *meaning*, not by format."
+> "BeforEnter's main product is this web review console. I paste the same text here first. Layer one — patterns, checksums, and named-entity recognition — runs locally in milliseconds. An optional second layer can ask a small language model to double-check labels and look for content that's sensitive by *meaning*, not by format."
 
 *While the progress steps run, keep narrating:*
 
-> "Nothing here is sent to any cloud service — the model is a three-billion-parameter model served locally."
+> "Nothing here is uploaded by the tool itself — detection runs on this machine."
 
 *When results render, slowly hover each highlight:*
 
-> "It found the name, the email, the international phone number, the API key, the server IP — and this violet one is different: the internal codename and the unannounced pricing plan. There's no regex for 'unannounced plan' — the model flagged it and tells me why."
+> "It found the name, the email, the international phone number, the API key, the server IP — and if the LLM layer is on, violet or amber semantic highlights call out the internal codename and the unannounced pricing plan. There's no regex for 'unannounced plan'."
 
 ## Scene 3 — Review and choose (1:10–1:40)
 
@@ -59,7 +59,7 @@ currently takes about a week.
 
 ## Scene 4 — Redact and send (1:40–2:20)
 
-*Screen: strategy dropdown on "Placeholder", click Redact. Output panel appears with mapping note. Click Copy.*
+*Screen: strategy dropdown on "Placeholder", click Redact. Output panel appears with mapping note and the Restore hand-off. Click Copy.*
 
 > "One click redacts. Names become PERSON-one, the key becomes API-CREDENTIAL-one — placeholders keep the text readable, so the AI can still do its job. Notice the mapping ID: the link between placeholders and real values is stored only on my machine."
 
@@ -69,15 +69,15 @@ currently takes about a week.
 
 ## Scene 5 — Restore (2:20–2:45)
 
-*Screen: copy the AI's response, back to BeforEnter, use restore with the mapping ID; the personalised translation appears.*
+*Screen: copy the AI's response; in BeforEnter open the Restore view (nav or hand-off link); mapping ID already filled; paste the response; click Restore originals.*
 
-> "Back in BeforEnter, the mapping restores the original details into the response — locally. Full circle: the AI was useful, and the sensitive data never left."
+> "Back in BeforEnter's Restore view, the mapping reinflates the original details into the response — locally. Full circle: the AI was useful, and the sensitive data never left."
 
 ## Scene 6 — Honest close (2:45–3:00)
 
-*Screen: paste Demo text B, detect — zero findings, clean empty state. Then the README/evaluation report briefly.*
+*Screen: Review view — paste Demo text B, detect — zero findings, clean empty state. Briefly mention the browser extension is a same-core companion, not a second flagship. Then the README/evaluation report briefly.*
 
-> "And when there's nothing sensitive, it says so — no false drama. On a labelled bilingual test set, the detection layer scores an F1 of zero point nine five six, and every number is reproducible from the repository. BeforEnter: see what you're about to expose — before Enter."
+> "And when there's nothing sensitive, it says so — no false drama. On a labelled bilingual test set, the detection layer scores an F1 of zero point nine five six, and every number is reproducible from the repository. The browser extension can sit closer to Enter later; the web console is what we ship and measure first. BeforEnter: see what you're about to expose — before Enter."
 
 *End card: project name, repo URL, deployed URL.*
 

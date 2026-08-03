@@ -6,11 +6,11 @@
 |---|---|
 | Programme | BSc (Hons) Computer Science |
 | Institution | University of East London |
-| Student | [Student Name] |
+| Student | Jacky |
 | Student Number | S1035 |
 | Supervisor | [Supervisor Name] |
 | Date | August 2026 |
-| Word count (main body) | ≈ 9,965 (literature review ≈ 3,122) |
+| Word count (main body) | ≈ 11,020 (literature review ≈ 3,125) |
 
 Deployed demonstration: *[cloud URL to be inserted at deployment]* · Source code: `https://github.com/GidoenHu/beforenter`
 
@@ -18,9 +18,9 @@ Deployed demonstration: *[cloud URL to be inserted at deployment]* · Source cod
 
 ## Abstract
 
-Large language models (LLMs) are now embedded in everyday work through the browser: people paste support tickets, HR notes, contracts and debug logs into chat interfaces to draft, translate and summarise. This habit creates a governance blind spot: between what users intend to share with an AI service and what they actually paste, there is frequently personally identifiable information (PII), credentials or confidential business content, and no tool sits between the user and the send button. This project designs, implements and evaluates **BeforEnter**, a local-first system that inserts a visible checkpoint at the moment before submission. A shared core engine combines a fast pattern-and-NER detection layer (built on Microsoft Presidio and spaCy, extended with credential, Chinese resident-ID and CJK-aware recognisers), an optional LLM layer that refines entity types and detects semantically sensitive content, and span-based redaction with reversible placeholder mappings. The engine is exposed through a web review console and a Chrome (Manifest V3) browser extension. The system was evaluated on a purpose-built synthetic bilingual corpus of 69 workplace-style prompts containing 195 labelled sensitive spans, constructed entirely from reserved and fictional identifier ranges. Evaluation-driven engineering raised strict span-and-type F1 from 0.737 (stock configuration) to 0.956, with Layer 1 median latency of 7 ms; the LLM layers, served by a locally hosted 3-billion-parameter model, added semantic findings that pattern matching cannot express. The project demonstrates that a practical, auditable pre-submission control can be built from open components and run on commodity hardware, and contributes a reproducible evaluation protocol for bilingual sensitive-text detection.
+Large language models (LLMs) are now embedded in everyday work through the browser: people paste support tickets, HR notes, contracts and debug logs into chat interfaces to draft, translate and summarise. This habit creates a governance blind spot: between what users intend to share with an AI service and what they actually paste, there is frequently personally identifiable information (PII), credentials or confidential business content, and no tool sits between the user and the send button. This project designs, implements and evaluates **BeforEnter**, a local-first system that inserts a visible checkpoint at the moment before submission. A shared core engine combines a fast pattern-and-NER detection layer (built on Microsoft Presidio and spaCy, extended with credential, Chinese resident-ID and CJK-aware recognisers), an optional LLM layer that refines entity types and detects semantically sensitive content, and span-based redaction with reversible placeholder mappings. The **primary product surface** is a web review console (Landing → Review → Restore) that can be demonstrated over HTTPS; a Chrome (Manifest V3) browser extension reuses the same core as a *before-Enter* companion for in-page PII detect→review→redact, with text-optimisation demoted to a secondary convenience. Operating-system, mobile and desktop global interception are treated as future product forms and are out of scope. The system was evaluated on a purpose-built synthetic bilingual corpus of 69 workplace-style prompts containing 195 labelled sensitive spans, constructed entirely from reserved and fictional identifier ranges. Evaluation-driven engineering raised strict span-and-type F1 from 0.737 (stock configuration) to 0.956, with Layer 1 median latency of 7 ms; the LLM layers, served by a locally hosted 3-billion-parameter model, added semantic findings that pattern matching cannot express. The project demonstrates that a practical, auditable pre-submission control can be built from open components and run on commodity hardware, and contributes a reproducible evaluation protocol for bilingual sensitive-text detection.
 
-**Keywords:** privacy, PII detection, redaction, large language models, data loss prevention, browser extension, contextual integrity
+**Keywords:** privacy, PII detection, redaction, large language models, data loss prevention, web review console, contextual integrity
 
 ---
 
@@ -55,7 +55,7 @@ Generative AI assistants such as ChatGPT, Microsoft Copilot and Claude have beco
 
 At the same time, organisations face rising expectations around data protection. The UK GDPR's data-minimisation principle applies to what is sent into AI services, not only what is stored (Information Commissioner's Office, 2023); the EU's AI Act attaches further obligations to systems that process personal data (European Parliament and Council of the European Union, 2024); and both the OWASP Top 10 for LLM Applications and NIST's Generative AI Profile now rank sensitive information disclosure among the leading risks of the technology and explicitly recommend sanitising data before it enters models (OWASP, 2025; National Institute of Standards and Technology, 2024).
 
-Work on BeforEnter began before this project as two personal prototypes: a browser extension for prompt-based text improvement, and a local web application implementing an early multi-layer detection pipeline. This dissertation takes that starting point and turns it into an engineered, evaluated and documented system: requirements are grounded in the literature, the detection engine is measured against a labelled bilingual corpus and improved where measurement showed weakness, and the whole is packaged for demonstration and assessment.
+Work on BeforEnter began before this project as two personal prototypes: a local web application implementing an early multi-layer detection pipeline, and a browser extension originally centred on prompt-based text improvement. This dissertation re-centres that starting point around a single product narrative — **governed core → web review console as the assessable primary delivery → browser extension as a same-core companion → system-wide interception as future form** — and turns it into an engineered, evaluated and documented system: requirements are grounded in the literature, the detection engine is measured against a labelled bilingual corpus and improved where measurement showed weakness, and the web console is packaged for HTTPS demonstration and assessment.
 
 ### 1.2 Problem Statement
 
@@ -72,9 +72,9 @@ What is missing is a tool that meets users *in the moment of paste*, shows them 
 
 ### 1.3 Aim
 
-The aim of this project is to **design, implement, evaluate and prepare for deployment BeforEnter: a locally running system that performs multi-layer sensitive-content detection and span-based, reversible redaction on user-supplied bilingual (English/Chinese) text, delivered as a web review console together with a browser extension, so that everyday LLM users can see and control what they expose before pressing Enter.**
+The aim of this project is to **design, implement, evaluate and prepare for deployment BeforEnter: a locally running governed core that performs multi-layer sensitive-content detection and span-based, reversible redaction on bilingual (English/Chinese) text, delivered primarily as a web review console suitable for HTTPS demonstration, with a browser extension as a same-core before-Enter companion — so that everyday LLM users can see and control what they expose before pressing Enter.**
 
-The topic of interest is privacy- and compliance-oriented text governance for safe everyday use of LLMs — not building another chatbot, but building the step *before enter* that individuals and small teams can realistically adopt.
+The topic of interest is privacy- and compliance-oriented text governance for safe everyday use of LLMs — not building another chatbot, not shipping a second equally mature product in the extension, and not implementing OS-/mobile-level global interception in this dissertation — but building the step *before enter* that individuals and small teams can realistically adopt and assessors can exercise end-to-end.
 
 ### 1.4 Objectives
 
@@ -86,8 +86,8 @@ For the project to succeed, the following objectives were set:
 4. To support bilingual and code-mixed input (English, Chinese, and mixed text), which the literature identifies as an under-served case.
 5. To build a labelled synthetic evaluation corpus containing no real personal data, and to report precision, recall, F1 and latency per category and per language.
 6. To use the evaluation results to drive measurable improvement of the detection engine, and to document the before/after effect of each change.
-7. To integrate the browser extension surface with the same governed workflow, and to deploy the web application to cloud infrastructure with HTTPS for live demonstration.
-8. To document scope, limitations, and data-handling honestly, including what span redaction cannot protect against.
+7. To ship the **web review console** (Landing + Review + Restore) as the primary assessable surface, deployable over HTTPS, and to keep the browser extension aligned as a same-core companion focused on PII detect→review→redact (with text-optimisation demoted).
+8. To document scope, limitations, and data-handling honestly — including what span redaction cannot protect against, and that system-level / mobile / desktop global interception remains future work, out of this project's implementation scope.
 
 ### 1.5 Rationale
 
@@ -97,7 +97,7 @@ This project should be undertaken because the need is present in daily life, the
 
 **The users are real and include the author.** First users are people who already work this way: bilingual office staff, customer-support drafters, developers with log fragments, students — and their team leads, who benefit from a screen that shows *which spans* were flagged rather than a black-box claim that "the AI will be careful." BeforEnter is deliberately scoped as a habit at paste time — like spell-check at publish time — not as an enterprise DLP replacement.
 
-**The product shape matches behaviour.** Users start from the page they are on, so a website alone is not enough; an extension alone cannot host the full pipeline and the assessable cloud demo. Two components, one story: improve text where you are; check before Enter.
+**The product shape is deliberately asymmetric.** The **web review console** is the primary delivery: it hosts the full detect→review→redact→restore loop, is easy to demonstrate over HTTPS, and is the surface against which the evaluation story is told. The **browser extension** meets users on the page they are already on and reuses the same core for before-Enter PII control; text-optimisation modes are retained only as a convenience path, not as a co-equal product. System-wide interception (OS keystroke hooks, mobile keyboards, desktop agents) would match "before every Enter" even more literally, but that form is recorded as future work and is not implemented here — necessity and assessability take priority over surface count.
 
 **The approach is supported by evidence.** Reviews of free-text de-identification consistently find hybrid systems — rules plus statistical or neural recognisers, increasingly with LLM assistance — strongest (Negash et al., 2023; Kovačević et al., 2024; Rajgarhia et al., 2025), and recent user studies show that span-level, user-led review with small local models earns user trust (Zhou et al., 2025). The project therefore contributes a deployed application and a reproducible evaluation, not a speculative architecture.
 
@@ -251,8 +251,8 @@ Requirements were derived from the literature review (traceability noted in brac
 | FR6 | Optionally refine Layer 1 entity types with an LLM (relabel/drop in context) without moving span boundaries | Should | Rajgarhia et al. (2025) |
 | FR7 | Optionally detect semantically sensitive content (undisclosed plans, codenames, financial figures, credentials in prose) with an LLM, merged without overlapping Layer 1 spans | Should | Mireshghallah et al. (2024a) |
 | FR8 | Function fully (Layer 1 + redaction) when no LLM endpoint is reachable | Must | availability of local-first posture |
-| FR9 | Expose the pipeline via an HTTP API consumable by the browser extension and other surfaces | Must | product architecture |
-| FR10 | Provide text-improvement (optimise) modes in the extension with a path into the governed pipeline | Could | product continuity |
+| FR9 | Expose the pipeline via an HTTP API consumable by the web console and by the browser extension companion | Must | product architecture |
+| FR10 | Retain optional text-improvement (optimise) modes in the extension as a *secondary* convenience, not as a co-equal product path; the primary extension story is PII detect→review→redact via the shared core / local API | Could | product continuity; demoted in Stage-2 narrative |
 
 **Non-functional requirements**
 
@@ -266,13 +266,14 @@ Requirements were derived from the literature review (traceability noted in brac
 
 ### 4.2 System architecture
 
-The system separates a **governed core** from **interface adapters**, so that every surface — web console, browser extension, future CLI — passes through identical detection and redaction logic:
+The system separates a **governed core** from **interface adapters**. Product priority is explicit: the web review console is the primary adapter; the browser extension is a thin companion; OS-/mobile-level interception is not an adapter in this release:
 
 ```
 ┌─────────────────────────── interfaces ───────────────────────────┐
-│  Web review console (FastAPI + static UI)   Chrome MV3 extension │
+│  ★ Web review console (primary)     Chrome MV3 extension         │
+│    Landing · Review · Restore         (companion / before-Enter) │
 └───────────────┬──────────────────────────────────┬───────────────┘
-                │ HTTP /api/analyze /redact /restore│/optimize
+                │ HTTP /api/analyze /redact /restore│ (/optimize secondary)
 ┌───────────────▼──────────────────────────────────▼───────────────┐
 │                            core/                                 │
 │  detection/detector.py   Layer 1: Presidio registry               │
@@ -287,6 +288,7 @@ The system separates a **governed core** from **interface adapters**, so that ev
 │  mapper.py               local JSON mapping store (restore)       │
 │  config.py               YAML config resolution chain             │
 └───────────────────────────────────────────────────────────────────┘
+     future form (out of scope): OS / mobile / desktop global intercept
 ```
 
 Three design decisions deserve justification:
@@ -303,7 +305,13 @@ The only persistent data is the mapping store: `~/.beforenter/mappings/<id>.json
 
 ### 4.4 Interface design
 
-The web console is a two-column review screen: input and controls on the left; findings and output on the right. Sensitive spans are highlighted in-place with a category tag; clicking a span or its chip toggles exclusion (struck-through). Semantic findings are visually distinct (violet) from formatted PII (red) and carry the model's one-line reason on hover, exposing *why* something was flagged — a transparency requirement carried over from the span-review literature (Dou et al., 2024). A three-step progress indicator (rules & NER → LLM analysis → merge) with elapsed-time hints manages expectation during LLM calls on CPU. The redacted output panel shows the mapping id, and a copy button completes the paste-back workflow. The extension follows the design documents in `docs/designs/`: an in-toolbar "B" button on ChatGPT, a generic focus-anchored marker on other sites, a draggable panel with mode chips, and BYOK (bring-your-own-key) endpoint profiles.
+The **primary surface** is a minimal three-view web shell — not a multi-page SaaS dashboard:
+
+1. **Landing** — brand-first entry stating the single promise ("see what you are about to expose") with one primary CTA into the review console and a secondary path to Restore.
+2. **Review** — the detect→review→redact workspace: input and controls on the left; findings and redacted output on the right. Sensitive spans are highlighted in-place with a category tag; clicking a span or its chip toggles exclusion (struck-through). Semantic findings are visually distinct from formatted PII and carry the model's one-line reason on hover. A three-step progress indicator (rules & NER → LLM analysis → merge) with elapsed-time hints manages expectation during LLM calls on CPU. After redaction, the mapping ID is shown and a hand-off link opens Restore.
+3. **Restore** — paste any text containing placeholders plus the mapping ID; originals are reinflated locally, closing the Rescriber-style loop (Zhou et al., 2025) without requiring the user to understand chat DOM structure.
+
+The **browser extension** is positioned as a same-core companion: meet the user on ChatGPT (toolbar "B") or on generic hosts (focus-anchored marker), with the product story centred on PII detect→review→redact against the local API. Text-optimisation modes remain available but are documented and presented as secondary. Design history for the extension lives under `docs/designs/`; OS-level and mobile global interception are explicitly future forms.
 
 ---
 
@@ -328,13 +336,13 @@ After analysis, a **nested-span resolver** enforces one span per finding: NER sp
 
 `core/redactor.py` applies replacements from the last span to the first so earlier offsets stay valid, with three strategies: placeholder (`[CATEGORY_N]`, numbered per category), mask (`*` preserving length) and hash (an 8-hex-character SHA-256 prefix, allowing equal values to be correlated without revealing them). Placeholder redactions persist their mapping through `core/mapper.py`; `/api/restore` re-inflates any text containing the placeholders. Redaction operates on exactly the entity list the client sends — which is the user-approved list after exclusions — so the API contract itself encodes "the user decides" (FR3/FR4).
 
-### 5.4 Web application and API
+### 5.4 Web review console (primary delivery)
 
-`interfaces/web/` contains the FastAPI application: four POST endpoints (`/api/analyze`, `/api/redact`, `/api/restore`, `/api/optimize`) with typed Pydantic models, plus the static review console. The OpenAPI page at `/docs` doubles as live API documentation for assessment. The console is ~300 lines of dependency-free JavaScript implementing the review workflow, exclusion toggling, progress display and clipboard integration.
+`interfaces/web/` contains the FastAPI application: four POST endpoints (`/api/analyze`, `/api/redact`, `/api/restore`, `/api/optimize`) with typed Pydantic models, plus the static review console. The OpenAPI page at `/docs` doubles as live API documentation for assessment. The console is a dependency-light single-page shell with three hash-routed views — Landing, Review and Restore — implementing the full assessable workflow, exclusion toggling, progress display, clipboard integration and mapping-based restoration. This surface is what the module's HTTPS demonstration targets.
 
-### 5.5 Browser extension
+### 5.5 Browser extension (same-core companion)
 
-`interfaces/browser_extension/` is a TypeScript MV3 extension built with esbuild. It contributes the *meet-users-where-they-are* half of the product: a toolbar-integrated button on ChatGPT (with a fixed-position fallback when the toolbar cannot be resolved), a generic focus-anchored marker on arbitrary sites (with pause and blacklist controls), a draggable optimisation panel with configurable modes, and two connection profiles — BYOK endpoints called directly from the background service worker (content scripts never see keys), or the local BeforEnter API for the full governed pipeline. Chrome Web Store listing material and privacy disclosures are drafted in `interfaces/browser_extension/store/`.
+`interfaces/browser_extension/` is a TypeScript MV3 extension built with esbuild. It is **not** a second primary product of equal maturity: its role is to meet users where they already type and to reuse the governed core for before-Enter PII control (local API profile). Text-optimisation (BYOK or `/api/optimize`) is retained as a convenience path and is demoted in documentation and product narrative relative to detect→review→redact. Chrome Web Store listing material remains under `interfaces/browser_extension/store/` for a later packaging step; system-level interception is out of scope for this dissertation.
 
 ### 5.6 Configuration and reproducibility
 
@@ -360,7 +368,7 @@ Three complementary strands of testing were used:
 
 1. **Offline regression tests** for deterministic logic: the type-refinement merge contract has fixture-based regressions (`scripts/regress_layer1_type_refinement.py`) covering keep/relabel/drop rows, invalid relabels and false-positive drops; all pass on every commit.
 2. **Quantitative evaluation** of detection quality and latency against a labelled corpus (Sections 6.2–6.5) — the core evidence of this chapter.
-3. **Manual end-to-end testing** of the deployed surfaces: the analyze → review → redact → copy → restore workflow in the web console, API behaviour via `/docs`, and extension build/load smoke tests, evidenced by the walkthrough materials accompanying this dissertation.
+3. **Manual end-to-end testing** of the deployed surfaces: the Landing → Review (analyze → review → redact → copy) → Restore workflow in the web console, API behaviour via `/docs`, and extension build/load smoke tests as a companion surface, evidenced by the walkthrough materials accompanying this dissertation.
 
 ### 6.2 Evaluation corpus
 
@@ -461,18 +469,19 @@ Four observations frame what the numbers mean.
 
 ### 8.1 Conclusions
 
-This project set out to build the step *before Enter*: a practical, local-first checkpoint between everyday users and the AI services they paste text into. Against the objectives in Section 1.4, it delivered: a layered detection engine whose design choices are traceable to the literature (O1, O2); span-based reversible redaction with per-finding user control (O3); demonstrated bilingual and code-mixed handling, including diagnosis and repair of a CJK boundary defect that stock tooling ships with (O4); a reproducible, ethically clean evaluation protocol with published fixtures (O5); a measured improvement cycle raising strict F1 from 0.737 to 0.956 (O6); two integrated product surfaces (O7); and an honest account of limitations (O8).
+This project set out to build the step *before Enter*: a practical, local-first checkpoint between everyday users and the AI services they paste text into. Against the objectives in Section 1.4, it delivered: a layered detection engine whose design choices are traceable to the literature (O1, O2); span-based reversible redaction with per-finding user control (O3); demonstrated bilingual and code-mixed handling, including diagnosis and repair of a CJK boundary defect that stock tooling ships with (O4); a reproducible, ethically clean evaluation protocol with published fixtures (O5); a measured improvement cycle raising strict F1 from 0.737 to 0.956 (O6); a **web review console as the primary assessable surface**, with the browser extension kept as a same-core companion (O7); and an honest account of limitations and out-of-scope future forms (O8).
 
 Beyond the artefact, the project offers two transferable observations. First, in this domain, *evaluation infrastructure is product infrastructure*: the largest quality gains were unlocked by the corpus, not by any individual algorithm. Second, the hybrid consensus in the literature holds at final-year scale: deterministic rules, statistical NER and small-LLM judgement each covered failure modes the others could not, on hardware a student can own.
 
 ### 8.2 Future work
 
 - **Abstraction as a fourth strategy.** Alongside placeholder/mask/hash, rephrasing spans into less specific terms ("my manager" for a name), following Dou et al. (2024), would preserve more utility for downstream prompts.
-- **In-page governed flow.** The extension currently optimises in place and hands off to the console for governance; injecting the full detect-review-redact loop into the page, in the manner of Casper (Chong et al., 2025), is the natural next integration.
+- **Deeper in-page PII loop.** The extension companion can push more of detect→review→redact into the page itself (Casper-style), while the web console remains the canonical review surface.
 - **Learning from exclusions.** Users' per-span exclusions are training signal; a local preference model could adapt sensitivity dimensions per user without any data leaving the machine.
 - **Corpus growth and adversarial cases.** Extending the corpus with obfuscated identifiers (spelled-out digits, homoglyphs), more locales, and paraphrase variants would harden both the engine and the claims.
 - **Response-side scanning.** The same engine can score AI *responses* before they are pasted back into corporate systems — the mirror image of the current flow.
 - **Stronger local semantic models.** Layer 2 quality on a 3B CPU model is useful but incomplete; evaluating 7B–8B local models (as in Rescriber's Llama3-8B study) on the same semantic fixtures would quantify the quality–latency trade-off without changing the architecture.
+- **System-level / mobile / desktop global interception (future product form).** OS keystroke hooks, mobile keyboards or desktop agents would make "before every Enter" literal across applications. That form is intentionally **out of scope** for this dissertation: it raises distribution, permission and trust costs far beyond a web console + companion extension, and is recorded here only as the logical next surface after the assessable core is stable.
 
 ### 8.3 Personal reflection
 
@@ -547,8 +556,8 @@ Zhou, J., Xu, E., Wu, Y. and Li, T. (2025) 'Rescriber: Smaller-LLM-powered user-
 | Artefact | Location |
 |---|---|
 | Core engine | `core/` (detection, redaction, mapping, LLM client, config) |
-| Web application + API | `interfaces/web/` (OpenAPI at `/docs` when running) |
-| Browser extension (MV3, TypeScript) | `interfaces/browser_extension/` |
+| Web application + API (primary delivery) | `interfaces/web/` — Landing / Review / Restore (OpenAPI at `/docs`) |
+| Browser extension (companion, MV3, TypeScript) | `interfaces/browser_extension/` |
 | LLM prompt templates | `prompts/default.yaml` |
 | Evaluation corpus generator | `scripts/generate_eval_dataset.py` |
 | Labelled corpus (69 records / 195 spans) | `tests/fixtures/evaluation/eval_dataset.jsonl` |

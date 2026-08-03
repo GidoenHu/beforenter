@@ -5,23 +5,27 @@
 BeforEnter is a local-first text governance tool for the moment that matters most in
 everyday AI use: the instant before you press Enter. It detects personally
 identifiable information (PII), credentials and semantically sensitive business
-content in text you are about to paste into ChatGPT, Claude, Copilot or any other
-LLM service, lets you review every finding, and produces a redacted version that is
-safe to send — with a stored mapping so redacted values can be restored later.
+content in English and Chinese text, lets you review every finding, and produces a
+redacted version that is safe to send — with a stored mapping so redacted values
+can be restored later.
 
-Two surfaces share one core engine:
+## Product surfaces (asymmetric on purpose)
 
-- **Web application (MVP-A)** — a FastAPI + vanilla-JS review console for the full
-  detect → review → redact → restore workflow.
-- **Browser extension (MVP-B)** — a Chrome MV3 extension that meets users on the
-  page they are on (see `interfaces/browser_extension/README.md`).
+One governed core, two surfaces with unequal roles:
+
+| Surface | Role |
+|---|---|
+| **Web review console (primary)** | Landing → Review → Restore. Full detect → review → redact → restore loop; the assessable HTTPS demo surface. |
+| **Browser extension (companion)** | Same-core *before-Enter* helper on the page you are already on. PII detect→review→redact is the product story; text optimisation is secondary. See `interfaces/browser_extension/README.md`. |
+
+System-level / mobile / desktop global interception is a **future product form** and is not implemented in this repository.
 
 ## How detection works
 
 | Layer | Technique | Catches | Needs LLM |
 |---|---|---|---|
 | 1 | Pattern recognisers + checksum validation + spaCy NER (via Microsoft Presidio) | Emails, phone numbers (multi-region), IPs, URLs, cards, IBANs, API keys/tokens, Chinese resident IDs, names, locations | No |
-| 1.5 | LLM type refinement | Relabels or drops Layer 1 findings that are wrong in context (e.g. an SMS code labelled DATE) | Yes (optional) |
+| 1.5 | LLM type refinement | Relabels Layer 1 findings that are wrong in context (default: may not silently drop) | Yes (optional) |
 | 2 | LLM semantic analysis | Unannounced plans, internal codenames, financial figures, customer names — sensitive meaning without a sensitive format | Yes (optional) |
 
 Layer 1 runs entirely offline in milliseconds. Layers 1.5/2 call any
@@ -33,7 +37,7 @@ word-boundary patterns do not fire next to Chinese characters), credential and
 Chinese-ID recognisers, wider phone-number regions, and a span resolver that
 prevents nested/duplicate findings (e.g. a URL reported inside an email address).
 
-## Quick start
+## Quick start (Web review console)
 
 ```bash
 python3 -m venv .venv
@@ -50,7 +54,9 @@ python -m spacy download en_core_web_sm
 uvicorn interfaces.web.app:app --reload --port 8000
 ```
 
-Open http://localhost:8000 (interactive API docs at `/docs`).
+Open http://localhost:8000 — Landing first; use **Review** for detect/redact and
+**Restore** to reinflate placeholders from a mapping ID. Interactive API docs: `/docs`.
+For demos without an LLM, leave **LLM semantic check** unchecked on the Review page.
 
 ## Configuration
 
@@ -98,13 +104,13 @@ contract also has offline regression fixtures:
 
 ```
 core/                 shared engine: detection, redaction, mapping, config, LLM client
-interfaces/web/       MVP-A: FastAPI app + static review UI
-interfaces/browser_extension/   MVP-B: Chrome MV3 extension (TypeScript)
+interfaces/web/       primary delivery: FastAPI + Landing / Review / Restore console
+interfaces/browser_extension/   companion: Chrome MV3 before-Enter helper (TypeScript)
 prompts/              LLM prompt templates (versioned separately from config)
 scripts/              dataset generator, evaluation harnesses, regression tests
 tests/fixtures/       labelled evaluation corpus + regression fixtures
-deliveries/           project deliverables: dissertation, literature summary,
-                      evaluation reports, presentation materials (see deliveries/README.md)
+deliveries/           FYP deliverables: dissertation, literature, evaluation,
+                      presentation, milestones (see deliveries/README.md)
 docs/                 design documents and decision records
 ```
 

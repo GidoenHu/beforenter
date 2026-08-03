@@ -43,10 +43,10 @@ Speaker notes: one sentence per stat; do not read the citations aloud, they are 
 
 - A visible checkpoint at the moment of paste: **detect → review → redact → send → restore**
 - Local-first: your text is analysed on your machine
-- Two surfaces, one core: web review console + Chrome extension
-- Visual: product flow diagram (5 steps, the arrows loop back at "restore").
+- **Asymmetric surfaces:** Web review console = primary delivery; browser extension = same-core companion; OS/mobile global intercept = future form (out of scope)
+- Visual: product flow diagram (5 steps, the arrows loop back at "restore") with Web highlighted.
 
-Speaker notes: "Think spell-check, but for secrets."
+Speaker notes: "Think spell-check, but for secrets — and the website is what we ship and demo first."
 
 ## Slide 6 — Architecture
 
@@ -68,11 +68,12 @@ Speaker notes: stress the trust topology — cheap trusted layer gates what the 
 
 ## Slide 8 — Live demo (or backup video)
 
-- Paste a bilingual support ticket with: email, GB phone, API key, Chinese ID, internal codename
-- Show: highlighted spans, reasons on hover, excluding one finding, redacting, mapping ID, restoring
-- Visual: the app itself. Backup: pre-recorded 90-second video.
+- Start on Landing → open Review; paste a bilingual support ticket with: email, GB phone, API key, Chinese ID, internal codename
+- Show: highlighted spans, reasons on hover, excluding one finding, redacting, mapping ID, Restore view reinflating placeholders
+- Mention extension only as companion (optional 10-second aside)
+- Visual: the web app itself. Backup: pre-recorded 90-second video.
 
-Speaker notes: script in `demo_video_script.md`. Rehearse the fallback switch (if Wi-Fi/LLM slow, untick "LLM semantic check" and narrate).
+Speaker notes: script in `demo_video_script.md`. Rehearse the fallback switch (if Wi-Fi/LLM slow, leave "LLM semantic check" unchecked and narrate).
 
 ## Slide 9 — How I measured it
 

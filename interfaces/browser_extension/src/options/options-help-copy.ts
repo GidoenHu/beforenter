@@ -3,20 +3,21 @@
 export const OPTIONS_HELP_COPY: Record<string, { title: string; body: string }> = {
   profile: {
     title: "连接方式",
-    body: `<p><strong>BYOK（推荐）</strong>：扩展后台直连你配置的 OpenAI 兼容 <code>/chat/completions</code>（云端或本机 Ollama 等）。整理类 prompt 在扩展内拼装；API Key 仅存本机扩展存储。</p>
-           <p><strong>本机 API（高级）</strong>：请求本机 Beforenter Web 的 <code>/api/optimize</code>，与 Python <code>prompts/</code>、<code>config.yaml</code> 同源；适合已跑 uvicorn、或将来要用检测/脱敏等 <code>core/</code> 能力的用户。</p>
+    body: `<p><strong>产品优先级</strong>：本扩展是 Web 审查台（Landing / Review / Restore）的 <em>before-Enter</em> 延伸，不是第二主产品。PII 检测→审查→脱敏为主；「整理 / optimise」为次要便利。</p>
+           <p><strong>本机 API</strong>：连本机 BeforEnter Web（默认 <code>http://127.0.0.1:8000</code>），与 <code>core/</code> 同源；完整审查闭环请优先用网页 Review / Restore。</p>
+           <p><strong>BYOK</strong>：扩展后台直连你配置的 OpenAI 兼容 <code>/chat/completions</code>（云端或本机 Ollama 等），主要用于整理类请求；API Key 仅存本机扩展存储。</p>
            <p>两种方式互斥；商店安装的 zip <strong>不包含</strong> Python 服务，选本机路径须自行启动本地项目。</p>`,
   },
   local: {
-    title: "本机 API（高级）",
+    title: "本机 API",
     body: `<p>默认 <code>http://127.0.0.1:8000</code>。须在本机仓库启动，例如 <code>uvicorn interfaces.web.app:app --port 8000</code>（见扩展 README）。</p>
-           <p>整理 mode（clarity / concise 等）由 Python 侧 <code>prompts/default.yaml</code> 解释；扩展只传 mode id。</p>
+           <p>完整 PII 审查请打开 Web 控制台的 Review / Restore；扩展侧的整理 mode（clarity / concise 等）由 Python <code>prompts/default.yaml</code> 解释，属次要路径。</p>
            <p>存储键 <code>beforenter.localApiBaseUrl</code>；旧键 <code>beforenter.apiBaseUrl</code> 仍会读取并迁移一次。</p>`,
   },
   byok: {
-    title: "BYOK 连接",
-    body: `<p><strong>默认推荐路径</strong>：云端与<strong>本机大模型</strong>均可（Ollama、DeepSeek 等 OpenAI 兼容端点）。</p>
-           <p>类似 Cursor 的模型列表：在此<strong>管理全部连接</strong>。浮层标题栏可切换已启用的连接。</p>
+    title: "BYOK 连接（整理次要路径）",
+    body: `<p>用于<strong>整理 / polish</strong>便利，不能替代 Web 审查证据链。</p>
+           <p>云端与<strong>本机大模型</strong>均可（Ollama、DeepSeek 等 OpenAI 兼容端点）。浮层标题栏可切换已启用的连接。</p>
            <p><strong>测试连接</strong>：列表行或编辑弹窗内可探测 <code>/models</code> 或极简 <code>/chat/completions</code>。</p>
            <p>列表/弹窗「写入列表」≠ 扩展已生效：须点页面底部<strong>保存</strong>。密钥仅存本机；导出默认脱敏。</p>
            <p>本机 Ollama：<code>http://127.0.0.1:11434/v1</code>，Model 与 <code>ollama list</code> 一致，Key 可留空。</p>
