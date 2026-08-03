@@ -12,8 +12,11 @@ from .routes import router
 
 app = FastAPI(
     title="BeforEnter",
-    description="Local sensitive data detection and redaction before sending to AI",
-    version="0.1.0",
+    description=(
+        "Web review console for bilingual (EN/ZH) sensitive-content detection, "
+        "visible review, and reversible redaction before text is sent to an AI."
+    ),
+    version="0.2.0",
 )
 
 # The MV3 browser extension calls the local API from content/background

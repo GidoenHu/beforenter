@@ -10,6 +10,7 @@ that accompany it.
 ```
 deliveries/
 ├── README.md                          ← this file
+├── MILESTONE-02.md                    ← Stage-2 product-narrative checkpoint (fyp-02)
 ├── dissertation/
 │   └── dissertation.md                ← full dissertation (Markdown master copy)
 ├── literature/
@@ -17,8 +18,11 @@ deliveries/
 │   │     (columns: Item Type, Publication Year, Author, Title,
 │   │      Publication Title, Abstract Note — matches the sample sheet
 │   │      provided by the module; import into Excel/Sheets directly)
-│   └── literature_review_papers_summary_extended.csv  ← working sheet with
-│         URL/DOI, method, key findings and per-paper relevance notes
+│   ├── literature_review_papers_summary_extended.csv  ← working sheet with
+│   │     URL/DOI, method, key findings and per-paper relevance notes
+│   └── literature_review_papers_summary_harvard.csv   ← extended sheet plus
+│         Harvard in-text (parenthetical + narrative) and
+│         full reference-list entries aligned to the dissertation
 ├── evaluation/
 │   ├── results_layer1_baseline.md|csv     ← stock engine, before improvements
 │   ├── results_layer1_improved.md|csv     ← after evaluation-driven fixes
@@ -71,6 +75,10 @@ deliveries/
 4. **Documentation (rewritten).** Root `README.md` rewritten in English with
    quick start, evaluation instructions and privacy posture; this deliverables
    tree added.
+5. **Stage-2 product narrative (fyp-02).** Web review console promoted to the
+   primary assessable surface (Landing + Review + Restore); browser extension
+   demoted to a same-core companion with optimise secondary; OS/mobile global
+   interception documented as future form only. See `MILESTONE-02.md`.
 
 ## Maintenance notes
 

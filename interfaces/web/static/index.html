@@ -3,81 +3,161 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BeforEnter</title>
+    <title>BeforEnter — Review Console</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="container">
-        <header class="header-bar">
-            <div class="header-titles">
-                <h1>BeforEnter</h1>
-                <p class="subtitle">See what you are about to expose, before you send it to an AI</p>
+    <div class="shell">
+        <nav class="top-nav" aria-label="Primary">
+            <a href="#landing" class="nav-brand" data-nav="landing">BeforEnter</a>
+            <div class="nav-links">
+                <a href="#landing" data-nav="landing" class="nav-link is-active">Home</a>
+                <a href="#review" data-nav="review" class="nav-link">Review</a>
+                <a href="#restore" data-nav="restore" class="nav-link">Restore</a>
             </div>
-            <button type="button" id="reset-btn" class="btn-secondary btn-reset">Clear &amp; reset</button>
-        </header>
+        </nav>
 
-        <main class="main-layout">
-            <div class="col-input">
-                <section class="input-section">
-                    <label for="input-text">Paste the text you are about to send</label>
-                    <textarea id="input-text" class="textarea-scroll" placeholder="Paste the text you are about to send to ChatGPT / Claude / Copilot here..."></textarea>
+        <!-- Landing: brand-first entry, one CTA into the review console -->
+        <section id="view-landing" class="view view-landing" data-view="landing">
+            <div class="landing-plane" aria-hidden="true"></div>
+            <div class="landing-content">
+                <p class="landing-brand">BeforEnter</p>
+                <h1 class="landing-headline">See what you are about to expose — before you send it.</h1>
+                <p class="landing-support">
+                    Detect sensitive spans in English and Chinese text, review every finding,
+                    redact with reversible placeholders, then restore originals locally.
+                </p>
+                <div class="landing-cta">
+                    <a href="#review" class="btn-primary btn-cta" data-nav="review">Open review console</a>
+                    <a href="#restore" class="btn-secondary btn-cta" data-nav="restore">Restore from mapping</a>
+                </div>
+                <ol class="landing-flow" aria-label="Product flow">
+                    <li>Detect</li>
+                    <li>Review</li>
+                    <li>Redact</li>
+                    <li>Restore</li>
+                </ol>
+            </div>
+        </section>
+
+        <!-- Review: detect → review → redact -->
+        <section id="view-review" class="view view-app" data-view="review" hidden>
+            <div class="container">
+                <header class="header-bar">
+                    <div class="header-titles">
+                        <h1>Review console</h1>
+                        <p class="subtitle">Paste → detect → approve spans → redact. Mapping stays on this machine.</p>
+                    </div>
+                    <button type="button" id="reset-btn" class="btn-secondary btn-reset">Clear &amp; reset</button>
+                </header>
+
+                <main class="main-layout">
+                    <div class="col-input">
+                        <section class="input-section">
+                            <label for="input-text">Paste the text you are about to send</label>
+                            <textarea id="input-text" class="textarea-scroll" placeholder="Paste the text you are about to send to ChatGPT / Claude / Copilot here..."></textarea>
+                            <div class="controls">
+                                <select id="language-select" aria-label="Language">
+                                    <option value="en">English</option>
+                                    <option value="zh">中文 / mixed</option>
+                                </select>
+                                <label class="toggle-label">
+                                    <input type="checkbox" id="use-llm">
+                                    <span>LLM semantic check</span>
+                                </label>
+                                <button id="analyze-btn" class="btn-primary">Detect sensitive data</button>
+                            </div>
+                            <div id="analyze-progress" class="analyze-progress" hidden>
+                                <div class="progress-track" aria-hidden="true"></div>
+                                <p class="progress-status" id="progress-status"></p>
+                                <ol class="progress-steps" aria-label="Detection progress">
+                                    <li id="progress-step-1" class="progress-step">Rules &amp; NER</li>
+                                    <li id="progress-step-2" class="progress-step">LLM analysis</li>
+                                    <li id="progress-step-3" class="progress-step">Merge results</li>
+                                </ol>
+                            </div>
+                        </section>
+                    </div>
+
+                    <div class="col-results">
+                        <section class="result-section" id="result-section" hidden>
+                            <div class="result-header">
+                                <h2>Findings</h2>
+                                <div class="result-meta">
+                                    <span class="entity-count" id="entity-count"></span>
+                                    <span class="layers-badge" id="layers-badge"></span>
+                                </div>
+                            </div>
+                            <p class="timing-hint" id="timing-hint" hidden></p>
+                            <p class="review-hint">Click a highlight or chip to exclude it from redaction. Nothing is rewritten until you click Redact.</p>
+                            <div class="highlighted-text textarea-scroll" id="highlighted-text"></div>
+
+                            <div class="entity-list" id="entity-list"></div>
+
+                            <div class="redact-controls">
+                                <select id="strategy-select" aria-label="Redaction strategy">
+                                    <option value="placeholder">Placeholder [PERSON_1]</option>
+                                    <option value="mask">Mask ****</option>
+                                    <option value="hash">Hash [#a1b2c3d4]</option>
+                                </select>
+                                <button id="redact-btn" class="btn-primary">Redact</button>
+                            </div>
+                        </section>
+
+                        <section class="output-section" id="output-section" hidden>
+                            <div class="output-header">
+                                <h2>Redacted output</h2>
+                                <button id="copy-btn" class="btn-secondary">Copy</button>
+                            </div>
+                            <textarea id="output-text" class="textarea-scroll" readonly></textarea>
+                            <p class="mapping-note" id="mapping-note"></p>
+                            <p class="restore-handoff" id="restore-handoff" hidden>
+                                After the AI replies with placeholders,
+                                <a href="#restore" data-nav="restore" id="goto-restore-link">open Restore</a>
+                                with the mapping ID to put originals back locally.
+                            </p>
+                        </section>
+                    </div>
+                </main>
+            </div>
+        </section>
+
+        <!-- Restore: close the reversible loop -->
+        <section id="view-restore" class="view view-app" data-view="restore" hidden>
+            <div class="container container-narrow">
+                <header class="header-bar">
+                    <div class="header-titles">
+                        <h1>Restore</h1>
+                        <p class="subtitle">Paste AI output that still contains placeholders; reinflate originals from a local mapping.</p>
+                    </div>
+                </header>
+
+                <section class="restore-section">
+                    <label for="restore-mapping-id">Mapping ID</label>
+                    <input type="text" id="restore-mapping-id" class="text-input" placeholder="Paste the mapping ID from redaction…" autocomplete="off" spellcheck="false">
+
+                    <label for="restore-input-text">Text with placeholders</label>
+                    <textarea id="restore-input-text" class="textarea-scroll" placeholder="Paste the AI response (or any text) that still contains [PERSON_1], [EMAIL_ADDRESS_1], …"></textarea>
+
                     <div class="controls">
-                        <select id="language-select">
-                            <option value="en">English</option>
-                            <option value="zh">中文 / mixed</option>
-                        </select>
-                        <label class="toggle-label">
-                            <input type="checkbox" id="use-llm" checked>
-                            <span>LLM semantic check</span>
-                        </label>
-                        <button id="analyze-btn" class="btn-primary">Detect sensitive data</button>
+                        <button id="restore-btn" class="btn-primary">Restore originals</button>
+                        <button type="button" id="restore-clear-btn" class="btn-secondary">Clear</button>
                     </div>
-                    <div id="analyze-progress" class="analyze-progress" hidden>
-                        <div class="progress-track" aria-hidden="true"></div>
-                        <p class="progress-status" id="progress-status"></p>
-                        <ol class="progress-steps" aria-label="Detection progress">
-                            <li id="progress-step-1" class="progress-step">Rules &amp; NER</li>
-                            <li id="progress-step-2" class="progress-step">LLM analysis</li>
-                            <li id="progress-step-3" class="progress-step">Merge results</li>
-                        </ol>
-                    </div>
-                </section>
-            </div>
 
-            <div class="col-results">
-                <section class="result-section" id="result-section" hidden>
-                    <div class="result-header">
-                        <h2>Findings</h2>
-                        <div class="result-meta">
-                            <span class="entity-count" id="entity-count"></span>
-                            <span class="layers-badge" id="layers-badge"></span>
+                    <section class="output-section" id="restore-output-section" hidden>
+                        <div class="output-header">
+                            <h2>Restored text</h2>
+                            <button id="restore-copy-btn" class="btn-secondary">Copy</button>
                         </div>
-                    </div>
-                    <p class="timing-hint" id="timing-hint" hidden></p>
-                    <div class="highlighted-text textarea-scroll" id="highlighted-text"></div>
-
-                    <div class="entity-list" id="entity-list"></div>
-
-                    <div class="redact-controls">
-                        <select id="strategy-select">
-                            <option value="placeholder">Placeholder [PERSON_1]</option>
-                            <option value="mask">Mask ****</option>
-                            <option value="hash">Hash [#a1b2c3d4]</option>
-                        </select>
-                        <button id="redact-btn" class="btn-primary">Redact</button>
-                    </div>
-                </section>
-
-                <section class="output-section" id="output-section" hidden>
-                    <div class="output-header">
-                        <h2>Redacted output</h2>
-                        <button id="copy-btn" class="btn-secondary">Copy</button>
-                    </div>
-                    <textarea id="output-text" class="textarea-scroll" readonly></textarea>
-                    <p class="mapping-note" id="mapping-note"></p>
+                        <textarea id="restore-output-text" class="textarea-scroll" readonly></textarea>
+                        <p class="mapping-note">Restoration runs only on this machine. The mapping file is never uploaded.</p>
+                    </section>
                 </section>
             </div>
-        </main>
+        </section>
     </div>
 
     <script src="app.js"></script>

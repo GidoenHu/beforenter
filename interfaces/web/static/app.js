@@ -13,6 +13,7 @@ const outputSection = document.getElementById("output-section");
 const outputText = document.getElementById("output-text");
 const copyBtn = document.getElementById("copy-btn");
 const mappingNote = document.getElementById("mapping-note");
+const restoreHandoff = document.getElementById("restore-handoff");
 const resetBtn = document.getElementById("reset-btn");
 const analyzeProgress = document.getElementById("analyze-progress");
 const progressStatus = document.getElementById("progress-status");
@@ -21,10 +22,63 @@ const progressStep2 = document.getElementById("progress-step-2");
 const progressStep3 = document.getElementById("progress-step-3");
 const timingHint = document.getElementById("timing-hint");
 
+const restoreMappingId = document.getElementById("restore-mapping-id");
+const restoreInputText = document.getElementById("restore-input-text");
+const restoreBtn = document.getElementById("restore-btn");
+const restoreClearBtn = document.getElementById("restore-clear-btn");
+const restoreOutputSection = document.getElementById("restore-output-section");
+const restoreOutputText = document.getElementById("restore-output-text");
+const restoreCopyBtn = document.getElementById("restore-copy-btn");
+
 let currentEntities = [];
 let excludedIndices = new Set();
 let analyzeProgressTimers = [];
 let lastAnalyzeTimingsMs = null;
+let lastMappingId = "";
+
+const VIEWS = ["landing", "review", "restore"];
+
+function currentViewFromHash() {
+  const raw = (location.hash || "#landing").replace(/^#/, "").split("?")[0];
+  return VIEWS.includes(raw) ? raw : "landing";
+}
+
+function showView(name) {
+  const view = VIEWS.includes(name) ? name : "landing";
+  document.querySelectorAll(".view").forEach((el) => {
+    el.hidden = el.dataset.view !== view;
+  });
+  document.querySelectorAll(".nav-link").forEach((el) => {
+    el.classList.toggle("is-active", el.dataset.nav === view);
+  });
+  document.body.dataset.view = view;
+  if (view === "review" && inputText) {
+    // Keep focus usable after navigating from landing CTA
+  }
+  if (view === "restore" && lastMappingId && restoreMappingId && !restoreMappingId.value) {
+    restoreMappingId.value = lastMappingId;
+  }
+}
+
+function navigate(view) {
+  const target = VIEWS.includes(view) ? view : "landing";
+  if (location.hash.replace(/^#/, "") !== target) {
+    location.hash = target;
+  } else {
+    showView(target);
+  }
+}
+
+window.addEventListener("hashchange", () => showView(currentViewFromHash()));
+document.querySelectorAll("[data-nav]").forEach((el) => {
+  el.addEventListener("click", (ev) => {
+    const view = el.dataset.nav;
+    if (!view || !VIEWS.includes(view)) return;
+    ev.preventDefault();
+    navigate(view);
+  });
+});
+showView(currentViewFromHash());
 
 function setProgressStepClasses(el, state) {
   el.classList.remove("pending", "active", "done", "skip");
@@ -109,6 +163,7 @@ function resetPage() {
   entityList.innerHTML = "";
   outputText.value = "";
   mappingNote.textContent = "";
+  restoreHandoff.hidden = true;
   entityCount.textContent = "";
   layersBadge.textContent = "";
   timingHint.hidden = true;
@@ -140,6 +195,9 @@ analyzeBtn.addEventListener("click", async () => {
         use_llm: useLlm,
       }),
     });
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
     const data = await res.json();
     finishAnalyzeProgress();
     currentEntities = data.entities;
@@ -163,6 +221,7 @@ function formatMs(ms) {
 function renderResults(text, entities, layersUsed) {
   resultSection.hidden = false;
   outputSection.hidden = true;
+  restoreHandoff.hidden = true;
 
   const timingsMs = lastAnalyzeTimingsMs;
   const total = timingsMs && formatMs(timingsMs.analyze_total_ms);
@@ -193,11 +252,10 @@ function renderResults(text, entities, layersUsed) {
   };
   layersBadge.textContent = (layersUsed || []).map((l) => layerLabels[l] || l).join(" + ");
 
-  // Render highlighted text
   let html = "";
   let lastEnd = 0;
   entities.forEach((entity, idx) => {
-    if (entity.start < lastEnd) return; // skip overlaps
+    if (entity.start < lastEnd) return;
     html += escapeHtml(text.slice(lastEnd, entity.start));
     const excluded = excludedIndices.has(idx);
     const isSemantic = entity.category === "SEMANTIC_SENSITIVE";
@@ -214,7 +272,6 @@ function renderResults(text, entities, layersUsed) {
   html += escapeHtml(text.slice(lastEnd));
   highlightedText.innerHTML = html;
 
-  // Render entity chips
   entityList.innerHTML = entities
     .map((e, idx) => {
       const isSemantic = e.category === "SEMANTIC_SENSITIVE";
@@ -226,10 +283,9 @@ function renderResults(text, entities, layersUsed) {
     })
     .join("");
 
-  // Click to toggle exclusion
   document.querySelectorAll(".highlight, .entity-chip").forEach((el) => {
     el.addEventListener("click", () => {
-      const idx = parseInt(el.dataset.idx);
+      const idx = parseInt(el.dataset.idx, 10);
       if (excludedIndices.has(idx)) {
         excludedIndices.delete(idx);
       } else {
@@ -248,6 +304,8 @@ redactBtn.addEventListener("click", async () => {
     outputSection.hidden = false;
     outputText.value = text;
     mappingNote.textContent = "Nothing selected for redaction.";
+    restoreHandoff.hidden = true;
+    lastMappingId = "";
     return;
   }
 
@@ -264,12 +322,20 @@ redactBtn.addEventListener("click", async () => {
         strategy: strategySelect.value,
       }),
     });
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
     const data = await res.json();
     outputSection.hidden = false;
     outputText.value = data.redacted_text;
+    lastMappingId = data.mapping_id || "";
     mappingNote.textContent = data.mapping_id
       ? `Mapping saved (ID: ${data.mapping_id}) so the original values can be restored later.`
       : "";
+    restoreHandoff.hidden = !data.mapping_id;
+    if (data.mapping_id && restoreMappingId) {
+      restoreMappingId.value = data.mapping_id;
+    }
   } catch (err) {
     alert("Redaction failed: " + err.message);
   } finally {
@@ -283,6 +349,55 @@ copyBtn.addEventListener("click", () => {
   navigator.clipboard.writeText(outputText.value).then(() => {
     copyBtn.textContent = "Copied ✓";
     setTimeout(() => (copyBtn.textContent = "Copy"), 1500);
+  });
+});
+
+restoreBtn.addEventListener("click", async () => {
+  const mappingId = restoreMappingId.value.trim();
+  const text = restoreInputText.value;
+  if (!mappingId) {
+    alert("Enter a mapping ID from a previous redaction.");
+    return;
+  }
+  if (!text.trim()) {
+    alert("Paste text that contains placeholders.");
+    return;
+  }
+
+  restoreBtn.disabled = true;
+  restoreBtn.textContent = "Restoring…";
+  try {
+    const res = await fetch("/api/restore", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, mapping_id: mappingId }),
+    });
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+    const data = await res.json();
+    restoreOutputSection.hidden = false;
+    restoreOutputText.value = data.restored_text;
+  } catch (err) {
+    alert("Restore failed: " + err.message);
+  } finally {
+    restoreBtn.disabled = false;
+    restoreBtn.textContent = "Restore originals";
+  }
+});
+
+restoreClearBtn.addEventListener("click", () => {
+  restoreMappingId.value = lastMappingId || "";
+  restoreInputText.value = "";
+  restoreOutputSection.hidden = true;
+  restoreOutputText.value = "";
+});
+
+restoreCopyBtn.addEventListener("click", () => {
+  restoreOutputText.select();
+  navigator.clipboard.writeText(restoreOutputText.value).then(() => {
+    restoreCopyBtn.textContent = "Copied ✓";
+    setTimeout(() => (restoreCopyBtn.textContent = "Copy"), 1500);
   });
 });
 
